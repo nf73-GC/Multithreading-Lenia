@@ -1,6 +1,8 @@
 #include "Grid.h"
 #include "PerlinNoise.h"
 
+#include "Morton.h"
+
 Grid::Grid()
 {
 	const size_t size = GRID_WIDTH * GRID_HEIGHT;
@@ -11,7 +13,8 @@ Grid::Grid()
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
 		{
-			current_states[y*GRID_WIDTH + x] = PerlinNoise::Generate(x, y, 0.01f, 8);
+			uint64_t z = Morton::xy_to_morton(x, y);
+			current_states[z] = PerlinNoise::Generate(x, y, 0.02f, 8);
 		}
 	}
 
@@ -47,9 +50,12 @@ std::vector<Pixel> const& Grid::GetPixels() const
 
 void Grid::UpdatePixels()
 {
-	for (size_t i = 0; i < pixels.size(); ++i)
+	for (size_t y = 0; y < GRID_HEIGHT; ++y)
 	{
-		pixels[i] = GetColorFromState(current_states[i]);
+		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		{
+			pixels[y*GRID_WIDTH + x] = GetColorFromState(current_states[Morton::xy_to_morton(x, y)]);
+		}
 	}
 }
 

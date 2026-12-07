@@ -1,12 +1,14 @@
 #ifndef DEFINES_H
 #define DEFINES_H
 
+constexpr int TARGET_FPS = 144;
+
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;
 
 constexpr int CHUNK_SIZE = 64;
-constexpr int GRID_WIDTH = CHUNK_SIZE * 16;
-constexpr int GRID_HEIGHT = CHUNK_SIZE * 8;
+constexpr int GRID_WIDTH = 256;
+constexpr int GRID_HEIGHT = 256;
 
 struct Pixel
 {

@@ -6,16 +6,8 @@
 #include "defines.h"
 #include "PerlinNoise.h"
 
-int main()
+int Init(SDL_Window*& window, SDL_Renderer*& renderer, SDL_Texture*& texture)
 {
-    srand(time(0));
-
-    SDL_Window* window;
-    SDL_Renderer* renderer;
-    SDL_Texture* texture;
-    SDL_Event event;
-
-    const double target_frame = 1.0 / 144.0;
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
@@ -69,25 +61,46 @@ int main()
         return EXIT_FAILURE;
     }
 
-    bool isRunning = true;
-    uint32_t frame = 1;
+    return 0;
+}
 
-    SDL_FRect rect = {(WINDOW_WIDTH - GRID_WIDTH) * 0.5f, (WINDOW_HEIGHT - GRID_HEIGHT) * 0.5f, GRID_WIDTH, GRID_HEIGHT};
+int main()
+{
+    srand(time(0));
+
+    SDL_Window* window;
+    SDL_Renderer* renderer;
+    SDL_Texture* texture;
+    SDL_Event event;
+
+    if (Init(window, renderer, texture) != 0)
+        return -1;
+
+    const float target_frame = 1.f / (float)TARGET_FPS;
+
+    bool isRunning = true;
 
     while (isRunning) {
         uint64_t start = SDL_GetPerformanceCounter();
 
-        /* Poll events */
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 isRunning = false;
             }
-            //engine.handleEvent(event);
+
+            GameManager::Get()->HandleEvent(event);
         }
 
-        GameManager::Get()->grid.UpdatePixels();
+        uint64_t end = SDL_GetPerformanceCounter();
+        float elapsed = (float)(end - start) / (float)SDL_GetPerformanceFrequency();
 
-        /* Copy contents of the framebuffer to our SDL texture */
+        if (elapsed < target_frame) {
+            SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.f));  
+            GameManager::Get()->Update(target_frame - elapsed);
+        }
+        else
+            GameManager::Get()->Update(elapsed);
+    
         SDL_UpdateTexture(
             texture, 
             NULL,
@@ -95,20 +108,10 @@ int main()
             (int)(GRID_WIDTH * sizeof(Pixel))
         );
 
-        /* Render texture and display the renderer */
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
         SDL_RenderClear(renderer);
-        SDL_RenderTexture(renderer, texture, NULL, &rect);
+        SDL_RenderTexture(renderer, texture, NULL, &GameManager::Get()->plane);
         SDL_RenderPresent(renderer);
-
-        uint64_t end = SDL_GetPerformanceCounter();
-        double elapsed = (double)(end - start) / (double)SDL_GetPerformanceFrequency();
-        /* Cap the framerate to 60 FPS (16 milliseconds each frame) */
-        if (elapsed < target_frame) {
-            SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.0));
-        }
-
-        frame++;
     }
 
     SDL_DestroyRenderer(renderer);

@@ -9,3 +9,53 @@ GameManager* GameManager::Get()
 
 	return m_inst;
 }
+
+GameManager::GameManager()
+{
+	plane = { (WINDOW_WIDTH - GRID_WIDTH) * 0.5f, (WINDOW_HEIGHT - GRID_HEIGHT) * 0.5f, GRID_WIDTH, GRID_HEIGHT };
+}
+
+void GameManager::HandleEvent(const SDL_Event& event)
+{
+	if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_ESCAPE))
+	{
+		exit(0);
+	}
+	if (event.type == SDL_EVENT_KEY_DOWN)
+	{
+		int factor = 0;
+
+		if (event.key.key == SDLK_Z)
+			factor = 1;
+		else if (event.key.key == SDLK_S)
+			factor = -1;
+
+		if (factor != 0)
+		{
+			plane.w += factor * size_add;
+			plane.h += factor * size_add;
+
+			plane.x -= factor * size_add * 0.5f;
+			plane.y -= factor * size_add * 0.5f;
+		}
+
+		int moveX = 0, moveY = 0;
+
+		if (event.key.key == SDLK_LEFT)
+			moveX -= 1;
+		if (event.key.key == SDLK_RIGHT)
+			moveX += 1;
+		if (event.key.key == SDLK_UP)
+			moveY -= 1;
+		if (event.key.key == SDLK_DOWN)
+			moveY += 1;
+
+		plane.x += moveX * move_speed;
+		plane.y += moveY * move_speed;
+	}
+}
+
+void GameManager::Update(float dt)
+{
+	grid.UpdatePixels();
+}
