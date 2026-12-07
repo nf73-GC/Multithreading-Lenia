@@ -1,6 +1,7 @@
 ﻿# CMakeList.txt : fichier projet CMake de niveau supérieur, effectuez une configuration globale
 # et incluez les sous-projets ici.
 #
+
 cmake_minimum_required (VERSION 3.10)
 
 # Activez Rechargement à chaud pour les compilateurs MSVC si cela est pris en charge.

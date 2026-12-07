@@ -4,6 +4,7 @@
 
 #include "GameManager.h"
 #include "defines.h"
+#include "PerlinNoise.h"
 
 int main()
 {
@@ -71,12 +72,8 @@ int main()
     bool isRunning = true;
     uint32_t frame = 1;
 
-    std::vector<Pixel> pixels = {};
-    pixels.resize(GRID_WIDTH * GRID_HEIGHT, Pixel{ 1, 1, 1, 1});
-
     SDL_FRect rect = {(WINDOW_WIDTH - GRID_WIDTH) * 0.5f, (WINDOW_HEIGHT - GRID_HEIGHT) * 0.5f, GRID_WIDTH, GRID_HEIGHT};
 
-    /* Frame loop */
     while (isRunning) {
         uint64_t start = SDL_GetPerformanceCounter();
 
@@ -88,22 +85,20 @@ int main()
             //engine.handleEvent(event);
         }
 
-        //engine.mainLoop();
+        GameManager::Get()->grid.UpdatePixels();
 
         /* Copy contents of the framebuffer to our SDL texture */
         SDL_UpdateTexture(
-            texture,
+            texture, 
             NULL,
-            pixels.data(),
+            GameManager::Get()->grid.GetPixels().data(),
             (int)(GRID_WIDTH * sizeof(Pixel))
         );
 
         /* Render texture and display the renderer */
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
         SDL_RenderClear(renderer);
-
         SDL_RenderTexture(renderer, texture, NULL, &rect);
-
         SDL_RenderPresent(renderer);
 
         uint64_t end = SDL_GetPerformanceCounter();
@@ -116,8 +111,6 @@ int main()
         frame++;
     }
 
-    /* Free all the SDL resources we created */
-    //SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
