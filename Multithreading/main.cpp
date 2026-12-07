@@ -2,15 +2,13 @@
 #include <SDL3/SDL.h>
 #include <vector>
 
+#include "GameManager.h"
 #include "defines.h"
-
-struct Pixel
-{
-    float r, g, b, a;
-};
 
 int main()
 {
+    srand(time(0));
+
     SDL_Window* window;
     SDL_Renderer* renderer;
     SDL_Texture* texture;
@@ -54,8 +52,8 @@ int main()
         renderer,
         SDL_PIXELFORMAT_RGBA128_FLOAT,
         SDL_TEXTUREACCESS_STREAMING,
-        WINDOW_WIDTH,
-        WINDOW_HEIGHT
+        GRID_WIDTH,
+        GRID_HEIGHT
     );
 
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
@@ -73,8 +71,10 @@ int main()
     bool isRunning = true;
     uint32_t frame = 1;
 
-    std::vector<Pixel> pixels;
-    pixels.resize(WINDOW_WIDTH * WINDOW_HEIGHT, Pixel{ 1, 0, 0, 1 });
+    std::vector<Pixel> pixels = {};
+    pixels.resize(GRID_WIDTH * GRID_HEIGHT, Pixel{ 1, 1, 1, 1});
+
+    SDL_FRect rect = {(WINDOW_WIDTH - GRID_WIDTH) * 0.5f, (WINDOW_HEIGHT - GRID_HEIGHT) * 0.5f, GRID_WIDTH, GRID_HEIGHT};
 
     /* Frame loop */
     while (isRunning) {
@@ -95,18 +95,19 @@ int main()
             texture,
             NULL,
             pixels.data(),
-            (int)(WINDOW_WIDTH * sizeof(Pixel))
+            (int)(GRID_WIDTH * sizeof(Pixel))
         );
 
         /* Render texture and display the renderer */
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
         SDL_RenderClear(renderer);
-        SDL_RenderTexture(renderer, texture, NULL, NULL);
+
+        SDL_RenderTexture(renderer, texture, NULL, &rect);
+
         SDL_RenderPresent(renderer);
 
         uint64_t end = SDL_GetPerformanceCounter();
-
         double elapsed = (double)(end - start) / (double)SDL_GetPerformanceFrequency();
-
         /* Cap the framerate to 60 FPS (16 milliseconds each frame) */
         if (elapsed < target_frame) {
             SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.0));
@@ -116,7 +117,7 @@ int main()
     }
 
     /* Free all the SDL resources we created */
-    SDL_DestroyTexture(texture);
+    //SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
