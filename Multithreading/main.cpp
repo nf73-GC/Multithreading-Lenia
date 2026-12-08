@@ -8,7 +8,6 @@
 
 int Init(SDL_Window*& window, SDL_Renderer*& renderer, SDL_Texture*& texture)
 {
-
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return EXIT_FAILURE;
@@ -119,5 +118,4 @@ int main()
     SDL_Quit();
 
     return EXIT_SUCCESS;
-
 }

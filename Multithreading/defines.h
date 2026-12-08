@@ -10,6 +10,12 @@ constexpr int CHUNK_SIZE = 64;
 constexpr int GRID_WIDTH = 256;
 constexpr int GRID_HEIGHT = 256;
 
+//Data for Growth Function
+constexpr float MU = 0.13f;
+constexpr float SIGMA = 0.013f;
+
+constexpr uint64_t GRID_SIZE = (uint64_t)(GRID_WIDTH * GRID_HEIGHT);
+
 struct Pixel
 {
     float r = 0, g = 0, b = 0, a = 1;

@@ -13,7 +13,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(SDL3)
 
-add_executable(${PROJECT_NAME} "main.cpp" "defines.h" "GameManager.cpp"  "GameManager.h" "Grid.h" "Kernel.h" "Grid.cpp" "PerlinNoise.cpp" "PerlinNoise.h" "Morton.h")
+add_executable(${PROJECT_NAME} "main.cpp" "defines.h" "GameManager.cpp"  "GameManager.h" "Grid.h" "Kernel.h" "Grid.cpp" "PerlinNoise.cpp" "PerlinNoise.h" "Morton.h" "Kernel.cpp")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3)
 
