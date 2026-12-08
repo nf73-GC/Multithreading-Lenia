@@ -24,6 +24,7 @@ struct Grid
 	void UpdateCells(float dt);
 
 	void Init();
+	void InitAsNoise();
 
 private:
 	std::vector<Pixel> pixels;
@@ -35,7 +36,6 @@ private:
 	Pixel GetColorFromState(float state) const;
 
 	void InitKernel();
-	void InitAsNoise();
 
 	void InitNeighborsWeights();
 

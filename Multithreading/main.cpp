@@ -67,7 +67,7 @@ int Init(SDL_Window*& window, SDL_Renderer*& renderer, SDL_Texture*& texture)
 
 int main()
 {
-    srand(time(0));
+    srand(time(nullptr));
 
     SDL_Window* window;
     SDL_Renderer* renderer;

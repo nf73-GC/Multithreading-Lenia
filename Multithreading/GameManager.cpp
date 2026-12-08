@@ -41,6 +41,12 @@ void GameManager::HandleEvent(const SDL_Event& event)
 
 	if (event.type == SDL_EVENT_KEY_DOWN)
 	{
+		if (event.key.key == SDLK_F5)
+		{
+			grid.InitAsNoise();
+			return;
+		}
+
 		int factor = 0;
 
 		if (event.key.key == SDLK_Z)

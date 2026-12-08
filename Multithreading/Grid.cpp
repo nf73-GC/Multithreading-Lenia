@@ -120,14 +120,17 @@ void Grid::InitKernel()
 
 void Grid::InitAsNoise()
 {
-	current_states.resize(GRID_SIZE, 0.f);
+	PerlinNoise::InitTable();
+
+	if(current_states.empty())
+		current_states.resize(GRID_SIZE, 0.f);
 
 	for (size_t y = 0; y < GRID_HEIGHT; ++y)
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
 		{
 			uint64_t z = Morton::xy_to_morton(x, y);
-			current_states[z] = (float)rand() / (float)RAND_MAX;//PerlinNoise::Generate(x, y, 0.02f, 8);
+			current_states[z] = PerlinNoise::Generate(x, y, 0.02f, 8);
 		}
 	}
 
