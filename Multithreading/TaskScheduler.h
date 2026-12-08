@@ -28,8 +28,8 @@ private:
 
 	void DispatchTasks();
 private:
-	std::atomic<uint64_t> m_isExecutingTasks = { 0 };
-	std::atomic<uint64_t> m_sleepingWorkers = { 0 };
+	std::atomic<uint64_t> alignas(64) m_isExecutingTasks = { 0 };
+	std::atomic<uint64_t> alignas(64) m_sleepingWorkers = { 0 };
 
 	std::mutex m_sleepingWorkersMutex;
 

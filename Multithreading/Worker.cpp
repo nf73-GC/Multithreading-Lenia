@@ -64,7 +64,7 @@ void Worker::Run()
 	while (true)
 	{
 		if (m_sleeping.load() && !m_stop.load())
-			m_sleeping.wait(true);
+			m_sleeping.wait(1);
 
 		if (m_stop.load())
 			break;
@@ -77,7 +77,7 @@ void Worker::Run()
 			std::pair<int, int> stealedTask = m_scheduler->TryStealTask(m_workerIndex);
 			if (stealedTask.second == 0)
 			{
-				m_sleeping.store(true);
+				m_sleeping.store(1);
 				m_scheduler->NotifySleepingWorker();
 				continue;
 			}

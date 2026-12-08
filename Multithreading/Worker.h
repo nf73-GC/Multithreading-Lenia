@@ -20,7 +20,6 @@ public:
 	void Stop();
 	void Join();
 
-
 	std::pair<int, int> TryStealTask();
 
 private:
@@ -28,9 +27,6 @@ private:
 
 private:
 	std::thread m_thread;
-
-	std::atomic<uint64_t> m_sleeping = { 1 };
-	std::atomic<uint64_t> m_stop = { 0 };
 
 	TaskScheduler* m_scheduler = nullptr;
 
@@ -40,4 +36,7 @@ private:
 	std::mutex m_taskIndexMutex;
 
 	int m_workerIndex = 0;
+
+	std::atomic<uint64_t> m_sleeping = { 1 };
+	std::atomic<uint64_t> m_stop = { 0 };
 };

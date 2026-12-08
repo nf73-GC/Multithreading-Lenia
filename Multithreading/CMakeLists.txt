@@ -13,7 +13,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(SDL3)
 
-add_executable(${PROJECT_NAME} "main.cpp" "defines.h" "GameManager.cpp"  "GameManager.h" "Grid.h" "Kernel.h" "Grid.cpp" "PerlinNoise.cpp" "PerlinNoise.h" "Morton.h" "Task.cpp" "Worker.cpp" "TaskScheduler.cpp")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/*.inl"
+)
+
+add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3)
 
