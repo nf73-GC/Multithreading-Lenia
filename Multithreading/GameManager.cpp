@@ -12,10 +12,10 @@ GameManager* GameManager::Get()
 
 GameManager::GameManager()
 {
-	plane = { (WINDOW_WIDTH - GRID_WIDTH) * 0.5f, (WINDOW_HEIGHT - GRID_HEIGHT) * 0.5f, GRID_WIDTH, GRID_HEIGHT };
+	plane = { (WINDOW_WIDTH - WINDOW_HEIGHT) * 0.5f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
 
-	Kernel::influence_range = 15;
-	Kernel::skeleton = { 1.f, 0.75f, 0.5f };
+	Kernel::influence_range = 10;
+	Kernel::skeleton = { 1.f };
 
 	const int alpha = 4;
 
@@ -38,6 +38,7 @@ void GameManager::HandleEvent(const SDL_Event& event)
 	{
 		exit(0);
 	}
+
 	if (event.type == SDL_EVENT_KEY_DOWN)
 	{
 		int factor = 0;
@@ -74,5 +75,6 @@ void GameManager::HandleEvent(const SDL_Event& event)
 
 void GameManager::Update(float dt)
 {
+	grid.UpdateCells(dt);
 	grid.UpdatePixels();
 }

@@ -6,6 +6,8 @@
 #include "defines.h"
 #include "PerlinNoise.h"
 
+#include <Windows.h>
+
 int Init(SDL_Window*& window, SDL_Renderer*& renderer, SDL_Texture*& texture)
 {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -75,8 +77,7 @@ int main()
     if (Init(window, renderer, texture) != 0)
         return -1;
 
-    const float target_frame = 1.f / (float)TARGET_FPS;
-
+    const float target_frame = TARGET_FRAME_RATE;
     bool isRunning = true;
 
     while (isRunning) {
@@ -94,12 +95,11 @@ int main()
         float elapsed = (float)(end - start) / (float)SDL_GetPerformanceFrequency();
 
         if (elapsed < target_frame) {
-            SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.f));  
-            GameManager::Get()->Update(target_frame - elapsed);
+            SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.f));
         }
-        else
-            GameManager::Get()->Update(elapsed);
-    
+        
+        GameManager::Get()->Update(FIXED_DT);
+
         SDL_UpdateTexture(
             texture, 
             NULL,

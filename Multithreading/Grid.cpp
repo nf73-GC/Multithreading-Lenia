@@ -12,6 +12,8 @@ void Grid::Init()
 
 	InitKernel();
 
+	InitNeighborsWeights();
+
 	pixels.resize(GRID_SIZE, Pixel(0, 0, 0));
 }
 
@@ -32,45 +34,19 @@ Pixel Grid::GetColorFromState(float state) const
 
 void Grid::UpdateCells(float dt)
 {
-	const int R = Kernel::influence_range;
-	if (R <= 0)
-		throw std::exception("Kernel::influence_range must be > 0 !");
-
-	const int influence_size = 2 * R + 1;
-
-	const int half_infl_size = R + 1;
-
-	size_t kernel_idx = 0;
-	size_t kernel_idy = 0;
-
 	for (size_t y = 0; y < GRID_HEIGHT; ++y)
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
 		{
+			uint64_t z = Morton::xy_to_morton(x, y);
+
 			float potential_u = 0.f;
-
-			//n for neighbor
-			kernel_idy = 0;
-			for (int ny = -R; ny < half_infl_size; ++ny)
+			for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
 			{
-				for (int nx = -R; nx < half_infl_size; ++nx)
-				{
-					if (!IsInTab(x + nx, y + ny))
-						continue;
-
-					uint64_t nz = Morton::xy_to_morton(x + nx, y + ny);
-
-					potential_u += next_states[nz] * Kernel::K[kernel_idy][kernel_idx];
-
-					kernel_idx++;
-				}
-
-				kernel_idy++;
-				kernel_idx = 0;
+				potential_u += current_states[pair.first] * pair.second;
 			}
 
-			uint64_t z = Morton::xy_to_morton(x, y);
-			next_states[z] = std::clamp( current_states[z] + Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
+			next_states[z] = std::clamp( current_states[z] + dt * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
 		}
 	}
 }
@@ -151,11 +127,55 @@ void Grid::InitAsNoise()
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
 		{
 			uint64_t z = Morton::xy_to_morton(x, y);
-			current_states[z] = PerlinNoise::Generate(x, y, 0.02f, 8);
+			current_states[z] = (float)rand() / (float)RAND_MAX;//PerlinNoise::Generate(x, y, 0.02f, 8);
 		}
 	}
 
 	next_states = current_states;
+}
+
+void Grid::InitNeighborsWeights()
+{ 
+	const int R = Kernel::influence_range;
+	const int influence_size = 2 * R + 1;
+	const int half_infl_size = R + 1;
+
+	neighbors_weights.resize(GRID_SIZE);
+
+	size_t kernel_idx = 0;
+	size_t kernel_idy = 0;
+
+	for (size_t y = 0; y < GRID_HEIGHT; ++y)
+	{
+		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		{
+			std::vector<std::pair<uint64_t, float>>& nw = neighbors_weights[Morton::xy_to_morton(x, y)];
+			nw.clear();
+			nw.reserve(influence_size * influence_size);
+
+			//n for neighbor
+			kernel_idy = 0;
+			kernel_idx = 0;
+
+			for (int ny = -R; ny < half_infl_size; ++ny)
+			{
+				for (int nx = -R; nx < half_infl_size; ++nx)
+				{
+					uint64_t nz = Morton::xy_to_morton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
+		
+					float weight = Kernel::K[kernel_idy][kernel_idx];
+
+					if (weight > 1e-8f)
+						nw.push_back({ nz, weight });
+
+					kernel_idx++;
+				}
+
+				kernel_idy++;
+				kernel_idx = 0;
+			}
+		}
+	}
 }
 
 std::vector<Pixel> const& Grid::GetPixels() const
@@ -165,6 +185,8 @@ std::vector<Pixel> const& Grid::GetPixels() const
 
 void Grid::UpdatePixels()
 {
+	current_states = next_states;
+
 	for (size_t y = 0; y < GRID_HEIGHT; ++y)
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
@@ -172,20 +194,4 @@ void Grid::UpdatePixels()
 			pixels[y*GRID_WIDTH + x] = GetColorFromState(current_states[Morton::xy_to_morton(x, y)]);
 		}
 	}
-}
-
-bool Grid::IsInTab(uint64_t morton_value) const
-{
-	return morton_value > 0 && morton_value < GRID_SIZE;
-}
-
-bool Grid::IsInTab(int x, int y) const
-{
-	if (x < 0 || x > GRID_WIDTH)
-		return false;
-
-	if (y < 0 || y > GRID_HEIGHT)
-		return false;
-
-	return true;
 }

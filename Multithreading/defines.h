@@ -1,7 +1,11 @@
 #ifndef DEFINES_H
 #define DEFINES_H
 
-constexpr int TARGET_FPS = 144;
+//One Physic Step in the simulation (Can modifiy the simulation itself)
+constexpr float FIXED_DT = 1.f / 10.f;
+
+//The simulation speed (Update(FIXED_DT) will be called at every X seconds)
+constexpr float TARGET_FRAME_RATE = 1.f / 60.f;
 
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;

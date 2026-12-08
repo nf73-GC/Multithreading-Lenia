@@ -14,12 +14,17 @@ struct Grid
 	std::vector<float> current_states;
 	std::vector<float> next_states;
 
-	std::vector<Pixel> const& GetPixels() const;
-	void UpdatePixels();
+	std::vector<std::vector<std::pair<uint64_t, float>>> neighbors_weights;
 
 	Grid() = default;
 
+	std::vector<Pixel> const& GetPixels() const;
+	void UpdatePixels();
+
+	void UpdateCells(float dt);
+
 	void Init();
+
 private:
 	std::vector<Pixel> pixels;
 
@@ -29,13 +34,12 @@ private:
 
 	Pixel GetColorFromState(float state) const;
 
-	void UpdateCells(float dt);
-
 	void InitKernel();
 	void InitAsNoise();
 
-	bool IsInTab(uint64_t morton_value) const;
-	bool IsInTab(int x, int y) const;
+	void InitNeighborsWeights();
+
+	int WrapCoord(int i, int size) { return ((i % size) + size) % size; }
 };
 
 #endif
