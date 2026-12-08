@@ -5,10 +5,10 @@
 #include "GameManager.h"
 #include "defines.h"
 #include "PerlinNoise.h"
+#include "TaskScheduler.h"
 
 int Init(SDL_Window*& window, SDL_Renderer*& renderer, SDL_Texture*& texture)
 {
-
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return EXIT_FAILURE;
