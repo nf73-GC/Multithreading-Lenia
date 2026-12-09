@@ -2,16 +2,14 @@
 
 TaskScheduler::TaskScheduler()
 {
-	unsigned int n = std::thread::hardware_concurrency();
-	if (n == 0)
-		n = 1;
-	n = 1;
-	m_workers.reserve(n);
-	for (unsigned int i = 0; i < n; ++i)
-		m_workers.push_back(std::make_unique<Worker>(this, i));
+	unsigned int threadNumber = std::thread::hardware_concurrency();
+	if (threadNumber == 0)
+		threadNumber = 1;
 
-	for (size_t i = 0; i < m_workers.size(); i++)
+	m_workers.reserve(threadNumber);
+	for (unsigned int i = 0; i < threadNumber; ++i)
 	{
+		m_workers.push_back(std::make_unique<Worker>(this, i));
 		m_workers[i]->Start();
 	}
 }
@@ -31,32 +29,40 @@ TaskScheduler::~TaskScheduler()
 
 void TaskScheduler::Execute()
 {
-	if (m_isExecutingTasks.load() == 1)
+	uint64_t attendu = 0;
+	if (m_isExecutingTasks.compare_exchange_strong(attendu, 1,std::memory_order_release,std::memory_order_acquire) == false)
 		return;
 
-	m_isExecutingTasks.store(1);
 	m_mapIterator = m_priorityTaskMap.begin();
 	DispatchTasks();
 }
 
 void TaskScheduler::ExecuteAndWait()
 {
-	if (m_isExecutingTasks.load() == 0)
-		Execute();
-
+	Execute();
 	m_isExecutingTasks.wait(1);
 }
 
 bool TaskScheduler::SetTasks(std::vector<Task>* tasks, int priority)
 {
-	if (m_isExecutingTasks.load() == 1)
-		return false;
-
 	if (tasks == nullptr)
 		return false;
 
-	m_priorityTaskMap[priority] = tasks;
+	if (m_isExecutingTasks.load(std::memory_order_acquire) == 1)
+		return false;
 
+	std::vector<std::pair<int, int>> taskDistribution = CreateTaskDistribution(tasks->size());
+	m_priorityTaskMap[priority] = { tasks, std::move(taskDistribution) };
+
+	return true;
+}
+
+bool TaskScheduler::ClearTasks()
+{
+	if (m_isExecutingTasks.load(std::memory_order_acquire) == 1)
+		return false;
+
+	m_priorityTaskMap.clear();
 	return true;
 }
 
@@ -75,35 +81,46 @@ std::pair<int, int> TaskScheduler::TryStealTask(int workerIndex)
 
 void TaskScheduler::NotifySleepingWorker()
 {
-	m_sleepingWorkersMutex.lock();
-	uint64_t sleepingWorkers = m_sleepingWorkers.fetch_add(1) + 1;
-	m_sleepingWorkersMutex.unlock();
+	uint64_t sleepingWorkers = m_sleepingWorkers.fetch_add(1,std::memory_order_acq_rel) + 1;
 
-	if (sleepingWorkers == m_workers.size() && m_isExecutingTasks.load() == 1)
+	if (sleepingWorkers == m_workers.size())
 		DispatchTasks();
 }
 
 void TaskScheduler::DispatchTasks()
 {
 	std::vector<Task>* tasks = nullptr;
-	while (tasks == nullptr)
+
+	if (m_mapIterator == m_priorityTaskMap.end())
 	{
-
-		if (m_mapIterator == m_priorityTaskMap.end())
-		{
-			m_priorityTaskMap.clear();
-			m_isExecutingTasks.store(0);
-			m_isExecutingTasks.notify_one();
-			return;
-		}
-
-		tasks = m_mapIterator->second;
-		m_mapIterator++;
+		m_isExecutingTasks.store(0, std::memory_order_release);
+		m_isExecutingTasks.notify_one();
+		return;
 	}
 
+	std::vector<std::pair<int, int>>& taskDistribution = m_mapIterator->second.second;
+	tasks = m_mapIterator->second.first;
+	m_mapIterator++;
+
+	for (size_t i = 0; i < m_workers.size(); i++)
+	{
+		std::pair<int, int>& taskIndexCount = taskDistribution[i];
+		m_workers[i]->SetTasks(tasks, taskIndexCount.first, taskIndexCount.second);
+	}
+
+	m_sleepingWorkers.store(0, std::memory_order_release);
+
+	for (size_t i = 0; i < m_workers.size(); i++)
+	{
+		m_workers[i]->WakeUp();
+	}
+}
+
+std::vector<std::pair<int, int>> TaskScheduler::CreateTaskDistribution(size_t taskCount)
+{
+	std::vector<std::pair<int, int>> taskDistribution;
 
 	size_t workerCount = m_workers.size();
-	size_t taskCount = tasks->size();
 	size_t taskIndex = 0;
 
 	size_t baseCount = taskCount / workerCount;
@@ -113,15 +130,9 @@ void TaskScheduler::DispatchTasks()
 	{
 		size_t remainder = i < baseRemainder ? 1 : 0;
 		size_t workerTaskCount = baseCount + remainder;
-		m_workers[i]->SetTasks(tasks, static_cast<int>(taskIndex), static_cast<int>(workerTaskCount));
+		taskDistribution.push_back({ static_cast<int>(taskIndex), static_cast<int>(workerTaskCount) });
 		taskIndex += workerTaskCount;
 	}
 
-	m_sleepingWorkersMutex.lock();
-	for (size_t i = 0; i < m_workers.size(); i++)
-	{
-		m_workers[i]->WakeUp();
-	}
-	m_sleepingWorkers.store(0);
-	m_sleepingWorkersMutex.unlock();
+	return taskDistribution;
 }

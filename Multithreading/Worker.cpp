@@ -27,6 +27,7 @@ void Worker::WakeUp()
 void Worker::Start()
 {
 	m_stop.store(0);
+	m_sleeping.store(1);
 	m_thread = std::thread(&Worker::Run, this);
 }
 
@@ -63,10 +64,10 @@ void Worker::Run()
 {
 	while (true)
 	{
-		if (m_sleeping.load() && !m_stop.load())
+		if (m_sleeping.load(std::memory_order_acquire) && !m_stop.load(std::memory_order_acquire))
 			m_sleeping.wait(1);
 
-		if (m_stop.load())
+		if (m_stop.load(std::memory_order_acquire))
 			break;
 
 		m_taskIndexMutex.lock();
@@ -77,7 +78,7 @@ void Worker::Run()
 			std::pair<int, int> stealedTask = m_scheduler->TryStealTask(m_workerIndex);
 			if (stealedTask.second == 0)
 			{
-				m_sleeping.store(1);
+				m_sleeping.store(1,std::memory_order_release);
 				m_scheduler->NotifySleepingWorker();
 				continue;
 			}

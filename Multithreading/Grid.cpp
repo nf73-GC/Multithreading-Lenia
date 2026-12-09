@@ -38,6 +38,8 @@ void Grid::Init()
 			m_tasksUpdatePixel.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
 		}
 	}
+	m_scheduler.SetTasks(&m_tasksUpdateCell, 0);
+	m_scheduler.SetTasks(&m_tasksUpdatePixel, 1);
 }
 
 Pixel Grid::GetColorFromState(float state) const
@@ -72,12 +74,6 @@ Pixel Grid::GetColorFromState(float state) const
 	Pixel final_p = color.Add(next_color.Sub(color).Mul(ratio_in_color));
 
 	return  final_p;
-}
-
-void Grid::UpdateCells()
-{
-	m_scheduler.SetTasks(&m_tasksUpdateCell);
-	m_scheduler.Execute();
 }
 
 void Grid::UpdateCellsChunk(int chunkX, int chunkY)
@@ -232,19 +228,15 @@ void Grid::InitNeighborsWeights()
 	}
 }
 
+void Grid::Update()
+{
+	m_scheduler.ExecuteAndWait();
+	current_states = next_states;
+}
+
 std::vector<Pixel> const& Grid::GetPixels() const
 {
 	return pixels;
-}
-
-void Grid::UpdatePixels()
-{
-	m_scheduler.ExecuteAndWait();
-
-	current_states = next_states;
-	m_scheduler.SetTasks(&m_tasksUpdatePixel);
-
-	m_scheduler.ExecuteAndWait();
 }
 
 void Grid::UpdatePixelsChunk(int chunkX, int chunkY)

@@ -26,17 +26,16 @@ private:
 	void Run();
 
 private:
-	std::thread m_thread;
-
 	TaskScheduler* m_scheduler = nullptr;
+	int m_workerIndex = 0;
+
+	std::thread m_thread;
 
 	std::vector<Task>* m_tasks = nullptr;
 	int m_nextIndexTask = 0;
 	int m_taskCount = 0;
 	std::mutex m_taskIndexMutex;
 
-	int m_workerIndex = 0;
-
-	std::atomic<uint64_t> m_sleeping = { 1 };
-	std::atomic<uint64_t> m_stop = { 0 };
+	std::atomic<uint64_t> alignas(64) m_sleeping = { 1 };
+	std::atomic<uint64_t> alignas(64) m_stop = { 0 };
 };

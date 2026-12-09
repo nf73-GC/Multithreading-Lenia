@@ -22,11 +22,10 @@ public:
 public:
 	Grid() = default;
 
-	std::vector<Pixel> const& GetPixels() const;
-	void UpdatePixels();
-	void UpdatePixelsChunk(int chunkX, int chunkY);
+	void Update();
 
-	void UpdateCells();
+	std::vector<Pixel> const& GetPixels() const;
+	void UpdatePixelsChunk(int chunkX, int chunkY);
 	void UpdateCellsChunk(int chunkX, int chunkY);
 
 	void Init(); 
