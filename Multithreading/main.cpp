@@ -94,6 +94,8 @@ int main()
         uint64_t end = SDL_GetPerformanceCounter();
         float elapsed = (float)(end - start) / (float)SDL_GetPerformanceFrequency();
 
+        std::cout << elapsed << std::endl;
+
         if (elapsed < target_frame) {
             SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.f));
         }

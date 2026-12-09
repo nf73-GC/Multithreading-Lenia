@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include "defines.h"
 #include "Pixel.h"
+#include "TaskScheduler.h"
 
 //SOA Grid for Cells
 struct Grid
@@ -23,8 +24,10 @@ public:
 
 	std::vector<Pixel> const& GetPixels() const;
 	void UpdatePixels();
+	void UpdatePixelsChunk(int chunkX, int chunkY);
 
 	void UpdateCells(float dt);
+	void UpdateCellsChunk(float dt, int chunkX, int chunkY);
 
 	void Init(); 
 	void InitAsNoise();
@@ -32,6 +35,7 @@ public:
 private:
 	std::vector<Pixel> pixels;
 	std::vector<Pixel> gradient_colors;
+	TaskScheduler m_scheduler;
 
 private:
 	Pixel GetColorFromState(float state) const;

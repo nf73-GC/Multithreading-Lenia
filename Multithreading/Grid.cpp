@@ -59,11 +59,47 @@ Pixel Grid::GetColorFromState(float state) const
 
 void Grid::UpdateCells(float dt)
 {
-	for (size_t y = 0; y < GRID_HEIGHT; ++y)
+	m_scheduler.ExecuteAndWait();
+	std::vector<Task> tasks;
+
+	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
 	{
-		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
 		{
-			uint64_t z = Morton::xy_to_morton(x, y);
+			tasks.push_back(std::move(Task(&Grid::UpdateCellsChunk,this,dt,x,y)));
+		}
+	}
+
+	m_scheduler.AddTasks(std::move(tasks));
+	m_scheduler.ExecuteAndWait(); // can be execute latter maybe
+
+	//for (size_t y = 0; y < GRID_HEIGHT; ++y)
+	//{
+	//	for (size_t x = 0; x < GRID_WIDTH; ++x)
+	//	{
+	//		uint64_t z = Morton::XYToMorton(x, y);
+	//
+	//		float potential_u = 0.f;
+	//		for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
+	//		{
+	//			potential_u += current_states[pair.first] * pair.second;
+	//		}
+	//
+	//		next_states[z] = std::clamp( current_states[z] + dt * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
+	//	}
+	//}
+}
+
+void Grid::UpdateCellsChunk(float dt, int chunkX, int chunkY)
+{
+	int chunkEndX = chunkX + CHUNK_SIZE;
+	int chunkEndY = chunkY + CHUNK_SIZE;
+
+	for (int x = chunkX; x < chunkEndX; x++)
+	{
+		for (int y = chunkY; y < chunkEndY; y++)
+		{
+			uint64_t z = Morton::XYToMorton(x, y);
 
 			float potential_u = 0.f;
 			for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
@@ -71,7 +107,7 @@ void Grid::UpdateCells(float dt)
 				potential_u += current_states[pair.first] * pair.second;
 			}
 
-			next_states[z] = std::clamp( current_states[z] + dt * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
+			next_states[z] = std::clamp(current_states[z] + dt * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
 		}
 	}
 }
@@ -154,7 +190,7 @@ void Grid::InitAsNoise()
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
 		{
-			uint64_t z = Morton::xy_to_morton(x, y);
+			uint64_t z = Morton::XYToMorton(x, y);
 			current_states[z] = PerlinNoise::Generate(x, y, 0.02f, 8);
 		}
 	}
@@ -177,7 +213,7 @@ void Grid::InitNeighborsWeights()
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
 		{
-			std::vector<std::pair<uint64_t, float>>& nw = neighbors_weights[Morton::xy_to_morton(x, y)];
+			std::vector<std::pair<uint64_t, float>>& nw = neighbors_weights[Morton::XYToMorton(x, y)];
 			nw.clear();
 			nw.reserve(influence_size * influence_size);
 
@@ -189,7 +225,7 @@ void Grid::InitNeighborsWeights()
 			{
 				for (int nx = -R; nx < half_infl_size; ++nx)
 				{
-					uint64_t nz = Morton::xy_to_morton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
+					uint64_t nz = Morton::XYToMorton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
 		
 					float weight = Kernel::K[kernel_idy][kernel_idx];
 
@@ -215,11 +251,31 @@ void Grid::UpdatePixels()
 {
 	current_states = next_states;
 
-	for (size_t y = 0; y < GRID_HEIGHT; ++y)
+	m_scheduler.ExecuteAndWait();
+	std::vector<Task> tasks;
+
+	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
 	{
-		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
 		{
-			pixels[y*GRID_WIDTH + x] = GetColorFromState(current_states[Morton::xy_to_morton(x, y)]);
+			tasks.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
+		}
+	}
+
+	m_scheduler.AddTasks(std::move(tasks));
+	m_scheduler.ExecuteAndWait();
+}
+
+void Grid::UpdatePixelsChunk(int chunkX, int chunkY)
+{
+	int chunkEndX = chunkX + CHUNK_SIZE;
+	int chunkEndY = chunkY + CHUNK_SIZE;
+
+	for (int x = chunkX; x < chunkEndX; x++)
+	{
+		for (int y = chunkY; y < chunkEndY; y++)
+		{
+			pixels[y * GRID_WIDTH + x] = GetColorFromState(current_states[Morton::XYToMorton(x, y)]);
 		}
 	}
 }
