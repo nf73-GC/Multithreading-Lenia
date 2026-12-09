@@ -12,7 +12,24 @@ GameManager* GameManager::Get()
 
 GameManager::GameManager()
 {
-	plane = { (WINDOW_WIDTH - GRID_WIDTH) * 0.5f, (WINDOW_HEIGHT - GRID_HEIGHT) * 0.5f, GRID_WIDTH, GRID_HEIGHT };
+	plane = { (WINDOW_WIDTH - WINDOW_HEIGHT) * 0.5f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
+
+	Kernel::influence_range = 10;
+	Kernel::skeleton = { 1.f };
+
+	const int alpha = 4;
+
+	Kernel::shell = [&](float r) -> float
+		{
+			return std::exp( alpha - (alpha / (4*r * (1 - r))) );
+		};
+
+	Kernel::growth = [&](float u, float mu, float sigma) -> float
+		{
+			return 2.f * std::exp( -( (u - mu)*(u - mu) ) / (2.f*sigma*sigma) ) - 1.f;
+		};
+
+	grid.Init();
 }
 
 void GameManager::HandleEvent(const SDL_Event& event)
@@ -21,8 +38,15 @@ void GameManager::HandleEvent(const SDL_Event& event)
 	{
 		exit(0);
 	}
+
 	if (event.type == SDL_EVENT_KEY_DOWN)
 	{
+		if (event.key.key == SDLK_F5)
+		{
+			grid.InitAsNoise();
+			return;
+		}
+
 		int factor = 0;
 
 		if (event.key.key == SDLK_Z)
@@ -57,5 +81,6 @@ void GameManager::HandleEvent(const SDL_Event& event)
 
 void GameManager::Update(float dt)
 {
+	grid.UpdateCells(dt);
 	grid.UpdatePixels();
 }

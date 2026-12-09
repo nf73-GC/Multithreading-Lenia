@@ -9,25 +9,32 @@
 //SOA Grid for Cells
 struct Grid
 {
+	const uint64_t size = GRID_WIDTH * GRID_HEIGHT;
+
 	std::vector<float> current_states;
 	std::vector<float> next_states;
 
-	//neighbors with distance from current with index toward the cell
-	std::vector<std::vector<std::pair<float, uint64_t>>> neighbors_data;
+	std::vector<std::vector<std::pair<uint64_t, float>>> neighbors_weights;
+
+	Grid() = default;
 
 	std::vector<Pixel> const& GetPixels() const;
 	void UpdatePixels();
 
-	Grid();
+	void UpdateCells(float dt);
+
+	void Init(); 
+	void InitAsNoise();
 
 private:
 	std::vector<Pixel> pixels;
-
-	const Pixel begin = { 1, 0, 0 };
-	const Pixel intermediate = { 1, 1, 0 };
-	const Pixel end = { 0, 1, 0 };
+	std::vector<Pixel> gradient_colors;
 
 	Pixel GetColorFromState(float state) const;
+
+	void InitKernel();
+	void InitNeighborsWeights();
+	int WrapCoord(int i, int size) { return ((i % size) + size) % size; }
 };
 
 #endif

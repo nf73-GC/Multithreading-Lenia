@@ -2,12 +2,153 @@
 #include "PerlinNoise.h"
 
 #include "Morton.h"
+#include "Kernel.h"
 
-Grid::Grid()
+#include <algorithm>
+
+void Grid::Init()
 {
-	const size_t size = GRID_WIDTH * GRID_HEIGHT;
+	pixels.resize(GRID_SIZE, Pixel(0, 0, 0));
 
-	current_states.resize(size, 0.f);
+	InitAsNoise();
+	InitKernel();
+	InitNeighborsWeights();
+
+	gradient_colors.push_back(Pixel(0.01f, 0, 0.03f)); //Dark purple
+	gradient_colors.push_back(Pixel(0, 0, 1)); //Blue
+	gradient_colors.push_back(Pixel(0, 1, 1)); //Cyan
+	gradient_colors.push_back(Pixel(0, 1, 0)); //Green
+	gradient_colors.push_back(Pixel(1, 1, 0)); //Yellow
+	gradient_colors.push_back(Pixel(1, 0, 0)); //Red
+	gradient_colors.push_back(Pixel(0.1f, 0, 0)); //Dark red
+}
+
+Pixel Grid::GetColorFromState(float state) const
+{
+	if (gradient_colors.empty())
+	{
+		std::cerr << "No gradient is defined for the pixel colors\n";
+		return Pixel();
+	}
+
+	const size_t color_count = gradient_colors.size();
+
+	size_t color_idx = state * color_count;
+	if (color_idx >= color_count)
+		color_idx = color_count - 1;
+
+	size_t color_idx_next = color_idx + 1;
+
+	if (color_idx_next >= color_count)
+		color_idx_next = color_idx;
+
+	const Pixel& color = gradient_colors[color_idx];
+	const Pixel& next_color = gradient_colors[color_idx_next];
+
+	const float step = 1.f / color_count;
+
+	const float min_ratio = color_idx * step;
+	const float max_ratio = (color_idx + 1) * step;
+
+	const float ratio_in_color = (state - min_ratio) / (max_ratio - min_ratio);
+
+	Pixel final_p = color + (next_color - color) * ratio_in_color;
+
+	return  final_p;
+}
+
+void Grid::UpdateCells(float dt)
+{
+	for (size_t y = 0; y < GRID_HEIGHT; ++y)
+	{
+		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		{
+			uint64_t z = Morton::xy_to_morton(x, y);
+
+			float potential_u = 0.f;
+			for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
+			{
+				potential_u += current_states[pair.first] * pair.second;
+			}
+
+			next_states[z] = std::clamp( current_states[z] + dt * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
+		}
+	}
+}
+
+void Grid::InitKernel()
+{
+	const int R = Kernel::influence_range;
+	const int ringsCount = (int)Kernel::skeleton.size();
+
+	if (R <= 0)
+		throw std::exception("Kernel::influence_range must be > 0 !");
+
+	if (ringsCount == 0)
+		throw std::exception("Kernel::skeleton must have at least 1 ring !");
+
+	const int size = 2*R + 1;
+
+	std::vector<float> row;
+	row.resize(size);
+	Kernel::K.resize(size, row);
+
+	size_t cx = (size_t)R;
+	size_t cy = cx;
+
+	float sum = 0;
+	float step = 1.f / (float)ringsCount;
+
+	for (size_t y = 0; y < size; ++y)
+	{
+		for (size_t x = 0; x < size; ++x)
+		{
+			float dx = (float)x - (float)cx;
+			float dy = (float)y - (float)cy;
+
+			float dist = sqrtf(dx*dx + dy*dy);
+			float r = dist / (float)R;
+
+			int ring_idx = static_cast<int>(r*ringsCount);
+
+			if (ring_idx >= ringsCount)
+				ring_idx = ringsCount - 1;
+
+			float r_min = ring_idx * step;
+			float r_max = (ring_idx + 1) * step;
+
+			float r_in_ring = (r - r_min) / (r_max - r_min);
+
+			if (r_in_ring > 1.f)
+				Kernel::K[y][x] = 0.f;
+			else
+			{
+				float result = Kernel::shell(r_in_ring) * Kernel::skeleton[ring_idx];
+				Kernel::K[y][x] = result;
+				sum += result;
+			}
+		}
+	}
+
+	//Normalisation
+	if (sum == 0)
+		return;
+
+	for (size_t y = 0; y < size; ++y)
+	{
+		for (size_t x = 0; x < size; ++x)
+		{
+			Kernel::K[y][x] /= sum;
+		}
+	}
+}
+
+void Grid::InitAsNoise()
+{
+	PerlinNoise::InitTable();
+
+	if(current_states.empty())
+		current_states.resize(GRID_SIZE, 0.f);
 
 	for (size_t y = 0; y < GRID_HEIGHT; ++y)
 	{
@@ -18,29 +159,51 @@ Grid::Grid()
 		}
 	}
 
-	next_states.resize(size, 0.f);
-
-	neighbors_data.resize(size);
-
-	pixels.resize(size, Pixel(0, 0, 0));
+	next_states = current_states;
 }
 
-Pixel Grid::GetColorFromState(float state) const
-{
-	Pixel final_p = {};
+void Grid::InitNeighborsWeights()
+{ 
+	const int R = Kernel::influence_range;
+	const int influence_size = 2 * R + 1;
+	const int half_infl_size = R + 1;
 
-	if (state < 0.5f)
+	neighbors_weights.resize(GRID_SIZE);
+
+	size_t kernel_idx = 0;
+	size_t kernel_idy = 0;
+
+	for (size_t y = 0; y < GRID_HEIGHT; ++y)
 	{
-		final_p = intermediate - begin;
+		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		{
+			std::vector<std::pair<uint64_t, float>>& nw = neighbors_weights[Morton::xy_to_morton(x, y)];
+			nw.clear();
+			nw.reserve(influence_size * influence_size);
 
-		final_p = begin + (Pixel(intermediate - begin) * float(state * 2.f));
-	}
-	else
-	{
-		final_p = intermediate + (Pixel(end - intermediate) * float((state - 0.5f) * 2.f));
-	}
+			//n for neighbor
+			kernel_idy = 0;
+			kernel_idx = 0;
 
-	return  final_p;
+			for (int ny = -R; ny < half_infl_size; ++ny)
+			{
+				for (int nx = -R; nx < half_infl_size; ++nx)
+				{
+					uint64_t nz = Morton::xy_to_morton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
+		
+					float weight = Kernel::K[kernel_idy][kernel_idx];
+
+					if (weight > 1e-8f)
+						nw.push_back({ nz, weight });
+
+					kernel_idx++;
+				}
+
+				kernel_idy++;
+				kernel_idx = 0;
+			}
+		}
+	}
 }
 
 std::vector<Pixel> const& Grid::GetPixels() const
@@ -50,6 +213,8 @@ std::vector<Pixel> const& Grid::GetPixels() const
 
 void Grid::UpdatePixels()
 {
+	current_states = next_states;
+
 	for (size_t y = 0; y < GRID_HEIGHT; ++y)
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
@@ -58,4 +223,3 @@ void Grid::UpdatePixels()
 		}
 	}
 }
-

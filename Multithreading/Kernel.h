@@ -1,11 +1,28 @@
 #ifndef KERNEL_H
 #define KERNEL_H
 
+#include <functional>
+#include <vector>
+
 struct Kernel
 {
-	float influence_range = 0;
+	static int influence_range;
 
-	float GetIntensityFromDist(float dist);
+	static std::function<float(float)> shell;
+
+	//params -> u = var, mu, sigma
+	static std::function<float(float, float, float)> growth;
+
+	//define .size() rings with float influence around a cell
+	static std::vector<float> skeleton;
+
+
+	//2D Grid which stores the influence around a Cell
+	//[ ][ ][ ]
+	//[ ][x][ ]
+	//[ ][ ][ ]
+
+	static std::vector<std::vector<float>> K;
 };
 
 #endif

@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "Grid.h"
+#include "Kernel.h"
+#include <stdint.h>
 
 class GameManager
 {
@@ -16,6 +18,7 @@ public:
 	void Update(float dt);
 
 	Grid grid;
+
 	SDL_FRect plane;
 
 	GameManager();
@@ -26,6 +29,7 @@ private:
 	//when zoom in or out, this amount will be added or removed from the rect
 	int size_add = 10;
 	float move_speed = 10.f;
+
 };
 
 #endif
