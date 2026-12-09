@@ -8,26 +8,51 @@
 
 void Grid::Init()
 {
+	pixels.resize(GRID_SIZE, Pixel(0, 0, 0));
+
 	InitAsNoise();
-
 	InitKernel();
-
 	InitNeighborsWeights();
 
-	pixels.resize(GRID_SIZE, Pixel(0, 0, 0));
+	gradient_colors.push_back(Pixel(0.01f, 0, 0.03f)); //Dark purple
+	gradient_colors.push_back(Pixel(0, 0, 1)); //Blue
+	gradient_colors.push_back(Pixel(0, 1, 1)); //Cyan
+	gradient_colors.push_back(Pixel(0, 1, 0)); //Green
+	gradient_colors.push_back(Pixel(1, 1, 0)); //Yellow
+	gradient_colors.push_back(Pixel(1, 0, 0)); //Red
+	gradient_colors.push_back(Pixel(0.1f, 0, 0)); //Dark red
 }
 
 Pixel Grid::GetColorFromState(float state) const
 {
-	Pixel final_p;
-
-	if (state < 0.5f)
+	if (gradient_colors.empty())
 	{
-		final_p = intermediate - begin;
-		final_p = begin + (Pixel(intermediate - begin) * float(state * 2.f));
+		std::cerr << "No gradient is defined for the pixel colors\n";
+		return Pixel();
 	}
-	else
-		final_p = intermediate + (Pixel(end - intermediate) * float((state - 0.5f) * 2.f));
+
+	const size_t color_count = gradient_colors.size();
+
+	size_t color_idx = state * color_count;
+	if (color_idx >= color_count)
+		color_idx = color_count - 1;
+
+	size_t color_idx_next = color_idx + 1;
+
+	if (color_idx_next >= color_count)
+		color_idx_next = color_idx;
+
+	const Pixel& color = gradient_colors[color_idx];
+	const Pixel& next_color = gradient_colors[color_idx_next];
+
+	const float step = 1.f / color_count;
+
+	const float min_ratio = color_idx * step;
+	const float max_ratio = (color_idx + 1) * step;
+
+	const float ratio_in_color = (state - min_ratio) / (max_ratio - min_ratio);
+
+	Pixel final_p = color + (next_color - color) * ratio_in_color;
 
 	return  final_p;
 }

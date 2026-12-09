@@ -23,22 +23,17 @@ struct Grid
 
 	void UpdateCells(float dt);
 
-	void Init();
+	void Init(); 
 	void InitAsNoise();
 
 private:
 	std::vector<Pixel> pixels;
-
-	const Pixel begin = { 1, 0, 0 };
-	const Pixel intermediate = { 1, 1, 0 };
-	const Pixel end = { 0, 1, 0 };
+	std::vector<Pixel> gradient_colors;
 
 	Pixel GetColorFromState(float state) const;
 
 	void InitKernel();
-
 	void InitNeighborsWeights();
-
 	int WrapCoord(int i, int size) { return ((i % size) + size) % size; }
 };
 
