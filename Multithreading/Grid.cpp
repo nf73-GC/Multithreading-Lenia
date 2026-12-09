@@ -21,6 +21,23 @@ void Grid::Init()
 	gradient_colors.push_back(Pixel(1, 1, 0)); //Yellow
 	gradient_colors.push_back(Pixel(1, 0, 0)); //Red
 	gradient_colors.push_back(Pixel(0.1f, 0, 0)); //Dark red
+
+
+	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
+	{
+		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
+		{
+			m_tasksUpdateCell.push_back(std::move(Task(&Grid::UpdateCellsChunk, this, x, y)));
+		}
+	}
+
+	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
+	{
+		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
+		{
+			m_tasksUpdatePixel.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
+		}
+	}
 }
 
 Pixel Grid::GetColorFromState(float state) const
@@ -57,40 +74,13 @@ Pixel Grid::GetColorFromState(float state) const
 	return  final_p;
 }
 
-void Grid::UpdateCells(float dt)
+void Grid::UpdateCells()
 {
-	m_scheduler.ExecuteAndWait();
-	std::vector<Task> tasks;
-
-	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
-	{
-		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
-		{
-			tasks.push_back(std::move(Task(&Grid::UpdateCellsChunk,this,dt,x,y)));
-		}
-	}
-
-	m_scheduler.AddTasks(std::move(tasks));
-	m_scheduler.ExecuteAndWait(); // can be execute latter maybe
-
-	//for (size_t y = 0; y < GRID_HEIGHT; ++y)
-	//{
-	//	for (size_t x = 0; x < GRID_WIDTH; ++x)
-	//	{
-	//		uint64_t z = Morton::XYToMorton(x, y);
-	//
-	//		float potential_u = 0.f;
-	//		for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
-	//		{
-	//			potential_u += current_states[pair.first] * pair.second;
-	//		}
-	//
-	//		next_states[z] = std::clamp( current_states[z] + dt * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
-	//	}
-	//}
+	m_scheduler.SetTasks(&m_tasksUpdateCell);
+	m_scheduler.Execute();
 }
 
-void Grid::UpdateCellsChunk(float dt, int chunkX, int chunkY)
+void Grid::UpdateCellsChunk(int chunkX, int chunkY)
 {
 	int chunkEndX = chunkX + CHUNK_SIZE;
 	int chunkEndY = chunkY + CHUNK_SIZE;
@@ -107,7 +97,7 @@ void Grid::UpdateCellsChunk(float dt, int chunkX, int chunkY)
 				potential_u += current_states[pair.first] * pair.second;
 			}
 
-			next_states[z] = std::clamp(current_states[z] + dt * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
+			next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
 		}
 	}
 }
@@ -249,20 +239,11 @@ std::vector<Pixel> const& Grid::GetPixels() const
 
 void Grid::UpdatePixels()
 {
-	current_states = next_states;
-
 	m_scheduler.ExecuteAndWait();
-	std::vector<Task> tasks;
 
-	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
-	{
-		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
-		{
-			tasks.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
-		}
-	}
+	current_states = next_states;
+	m_scheduler.SetTasks(&m_tasksUpdatePixel);
 
-	m_scheduler.AddTasks(std::move(tasks));
 	m_scheduler.ExecuteAndWait();
 }
 

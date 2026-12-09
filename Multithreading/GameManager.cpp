@@ -79,8 +79,8 @@ void GameManager::HandleEvent(const SDL_Event& event)
 	}
 }
 
-void GameManager::Update(float dt)
+void GameManager::Update()
 {
-	grid.UpdateCells(dt);
+	grid.UpdateCells();
 	grid.UpdatePixels();
 }

@@ -5,7 +5,7 @@ TaskScheduler::TaskScheduler()
 	unsigned int n = std::thread::hardware_concurrency();
 	if (n == 0)
 		n = 1;
-
+	n = 1;
 	m_workers.reserve(n);
 	for (unsigned int i = 0; i < n; ++i)
 		m_workers.push_back(std::make_unique<Worker>(this, i));
@@ -47,44 +47,15 @@ void TaskScheduler::ExecuteAndWait()
 	m_isExecutingTasks.wait(1);
 }
 
-
-bool TaskScheduler::IsExecutingTasks()
-{
-	return m_isExecutingTasks.load() == 1;
-}
-
-bool TaskScheduler::AddTask(Task&& task, int priority)
+bool TaskScheduler::SetTasks(std::vector<Task>* tasks, int priority)
 {
 	if (m_isExecutingTasks.load() == 1)
 		return false;
 
-	auto it = m_priorityTaskMap.find(priority);
-	if (it == m_priorityTaskMap.end())
-	{
-		m_priorityTaskMap[priority] = { std::move(task) };
-	}
-	else
-	{
-		it->second.push_back(std::move(task));
-	}
-
-	return true;
-}
-
-bool TaskScheduler::AddTasks(std::vector<Task>&& tasks, int priority)
-{
-	if (m_isExecutingTasks.load() == 1)
+	if (tasks == nullptr)
 		return false;
 
-	auto it = m_priorityTaskMap.find(priority);
-	if (it == m_priorityTaskMap.end())
-	{
-		m_priorityTaskMap[priority] = std::move(tasks);
-	}
-	else
-	{
-		it->second.insert(it->second.end(), std::make_move_iterator(tasks.begin()), std::make_move_iterator(tasks.end()));
-	}
+	m_priorityTaskMap[priority] = tasks;
 
 	return true;
 }
@@ -114,17 +85,25 @@ void TaskScheduler::NotifySleepingWorker()
 
 void TaskScheduler::DispatchTasks()
 {
-	if (m_mapIterator == m_priorityTaskMap.end())
+	std::vector<Task>* tasks = nullptr;
+	while (tasks == nullptr)
 	{
-		m_priorityTaskMap.clear();
-		m_isExecutingTasks.store(0);
-		m_isExecutingTasks.notify_one();
-		return;
+
+		if (m_mapIterator == m_priorityTaskMap.end())
+		{
+			m_priorityTaskMap.clear();
+			m_isExecutingTasks.store(0);
+			m_isExecutingTasks.notify_one();
+			return;
+		}
+
+		tasks = m_mapIterator->second;
+		m_mapIterator++;
 	}
 
-	std::vector<Task>& tasks = m_mapIterator->second;
+
 	size_t workerCount = m_workers.size();
-	size_t taskCount = tasks.size();
+	size_t taskCount = tasks->size();
 	size_t taskIndex = 0;
 
 	size_t baseCount = taskCount / workerCount;
@@ -134,11 +113,9 @@ void TaskScheduler::DispatchTasks()
 	{
 		size_t remainder = i < baseRemainder ? 1 : 0;
 		size_t workerTaskCount = baseCount + remainder;
-		m_workers[i]->SetTasks(&tasks, static_cast<int>(taskIndex), static_cast<int>(workerTaskCount));
+		m_workers[i]->SetTasks(tasks, static_cast<int>(taskIndex), static_cast<int>(workerTaskCount));
 		taskIndex += workerTaskCount;
 	}
-
-	m_mapIterator++;
 
 	m_sleepingWorkersMutex.lock();
 	for (size_t i = 0; i < m_workers.size(); i++)

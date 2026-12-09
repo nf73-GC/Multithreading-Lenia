@@ -20,7 +20,7 @@ public:
 	static GameManager* Get();
 
 	void HandleEvent(const SDL_Event& event);
-	void Update(float dt);
+	void Update();
 
 private:
 	static GameManager* m_inst;

@@ -26,8 +26,8 @@ public:
 	void UpdatePixels();
 	void UpdatePixelsChunk(int chunkX, int chunkY);
 
-	void UpdateCells(float dt);
-	void UpdateCellsChunk(float dt, int chunkX, int chunkY);
+	void UpdateCells();
+	void UpdateCellsChunk(int chunkX, int chunkY);
 
 	void Init(); 
 	void InitAsNoise();
@@ -37,6 +37,8 @@ private:
 	std::vector<Pixel> gradient_colors;
 	TaskScheduler m_scheduler;
 
+	std::vector<Task> m_tasksUpdateCell;
+	std::vector<Task> m_tasksUpdatePixel;
 private:
 	Pixel GetColorFromState(float state) const;
 

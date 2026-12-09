@@ -100,7 +100,7 @@ int main()
             SDL_Delay((uint32_t)((target_frame - elapsed) * 1000.f));
         }
         
-        GameManager::Get()->Update(FIXED_DT);
+        GameManager::Get()->Update();
 
         SDL_UpdateTexture(
             texture, 
