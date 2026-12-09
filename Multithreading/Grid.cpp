@@ -52,7 +52,7 @@ Pixel Grid::GetColorFromState(float state) const
 
 	const float ratio_in_color = (state - min_ratio) / (max_ratio - min_ratio);
 
-	Pixel final_p = color + (next_color - color) * ratio_in_color;
+	Pixel final_p = color.Add(next_color.Sub(color).Mul(ratio_in_color));
 
 	return  final_p;
 }

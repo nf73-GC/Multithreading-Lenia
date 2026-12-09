@@ -2,14 +2,6 @@
 
 GameManager* GameManager::m_inst = nullptr;
 
-GameManager* GameManager::Get()
-{
-	if (!m_inst)
-		m_inst = new GameManager();
-
-	return m_inst;
-}
-
 GameManager::GameManager()
 {
 	plane = { (WINDOW_WIDTH - WINDOW_HEIGHT) * 0.5f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
@@ -21,15 +13,23 @@ GameManager::GameManager()
 
 	Kernel::shell = [&](float r) -> float
 		{
-			return std::exp( alpha - (alpha / (4*r * (1 - r))) );
+			return std::exp(alpha - (alpha / (4 * r * (1 - r))));
 		};
 
 	Kernel::growth = [&](float u, float mu, float sigma) -> float
 		{
-			return 2.f * std::exp( -( (u - mu)*(u - mu) ) / (2.f*sigma*sigma) ) - 1.f;
+			return 2.f * std::exp(-((u - mu) * (u - mu)) / (2.f * sigma * sigma)) - 1.f;
 		};
 
 	grid.Init();
+}
+
+GameManager* GameManager::Get()
+{
+	if (!m_inst)
+		m_inst = new GameManager();
+
+	return m_inst;
 }
 
 void GameManager::HandleEvent(const SDL_Event& event)

@@ -11,17 +11,16 @@
 class GameManager
 {
 public:
+	Grid grid;
+	SDL_FRect plane;
+
+public:
+	GameManager();
+
 	static GameManager* Get();
 
 	void HandleEvent(const SDL_Event& event);
-
 	void Update(float dt);
-
-	Grid grid;
-
-	SDL_FRect plane;
-
-	GameManager();
 
 private:
 	static GameManager* m_inst;
@@ -29,7 +28,6 @@ private:
 	//when zoom in or out, this amount will be added or removed from the rect
 	int size_add = 10;
 	float move_speed = 10.f;
-
 };
 
 #endif

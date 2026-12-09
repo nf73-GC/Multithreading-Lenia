@@ -6,8 +6,7 @@
 #include "defines.h"
 #include "PerlinNoise.h"
 #include "TaskScheduler.h"
-
-#include <Windows.h>
+#include "Pixel.h"
 
 int Init(SDL_Window*& window, SDL_Renderer*& renderer, SDL_Texture*& texture)
 {

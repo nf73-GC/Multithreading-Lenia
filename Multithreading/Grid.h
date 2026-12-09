@@ -5,10 +5,12 @@
 #include <vector>
 #include <SDL3/SDL.h>
 #include "defines.h"
+#include "Pixel.h"
 
 //SOA Grid for Cells
 struct Grid
 {
+public:
 	const uint64_t size = GRID_WIDTH * GRID_HEIGHT;
 
 	std::vector<float> current_states;
@@ -16,6 +18,7 @@ struct Grid
 
 	std::vector<std::vector<std::pair<uint64_t, float>>> neighbors_weights;
 
+public:
 	Grid() = default;
 
 	std::vector<Pixel> const& GetPixels() const;
@@ -30,6 +33,7 @@ private:
 	std::vector<Pixel> pixels;
 	std::vector<Pixel> gradient_colors;
 
+private:
 	Pixel GetColorFromState(float state) const;
 
 	void InitKernel();
