@@ -85,18 +85,27 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 	for (uint64_t z = zStart; z < zEnd; z++)
 	{
 		float potential_u = 0.f;
-		for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
+
+		uint64_t begin_offset = z * neighbors_per_cell_count;
+		uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
+
+		for (uint64_t i = begin_offset; i < end_offset; ++i)
 		{
+			const std::pair<uint32_t, float>& pair = neighbors_weights[i];
+
 			potential_u += current_states[pair.first] * pair.second;
 		}
 
-		next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
+		next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::ExponentialGrowth(potential_u, MU, SIGMA), 0.f, 1.f);
 	}
 }
 
 void Grid::InitKernel()
 {
 	const int R = Kernel::influence_range;
+	const int influence_size = 2 * R + 1;
+	const int half_infl_size = R + 1;
+
 	const int ringsCount = (int)Kernel::skeleton.size();
 
 	if (R <= 0)
@@ -159,6 +168,19 @@ void Grid::InitKernel()
 			Kernel::K[y][x] /= sum;
 		}
 	}
+
+	//count for neighbors
+	neighbors_per_cell_count = 0;
+	for (int y = 0; y < influence_size; ++y)
+	{
+		for (int x = 0; x < influence_size; ++x)
+		{
+			float weight = Kernel::K[y][x];
+
+			if (weight > 1e-8f)
+				++neighbors_per_cell_count;
+		}
+	}
 }
 
 void Grid::InitAsNoise()
@@ -186,40 +208,37 @@ void Grid::InitNeighborsWeights()
 	const int influence_size = 2 * R + 1;
 	const int half_infl_size = R + 1;
 
-	neighbors_weights.resize(GRID_SIZE);
+	std::vector<std::pair<uint32_t, float>>& nw = neighbors_weights;
+	nw.reserve(GRID_SIZE * influence_size * influence_size);
+
+	uint32_t x = 0, y = 0;
 
 	size_t kernel_idx = 0;
 	size_t kernel_idy = 0;
 
-	for (uint32_t y = 0; y < GRID_HEIGHT; ++y)
+	for (uint32_t z = 0; z < GRID_SIZE; ++z)
 	{
-		for (uint32_t x = 0; x < GRID_WIDTH; ++x)
+		kernel_idx = 0;
+		kernel_idy = 0;
+
+		Morton::MortonToXY(z, &x, &y);
+
+		for (int ny = -R; ny < half_infl_size; ++ny)
 		{
-			std::vector<std::pair<uint32_t, float>>& nw = neighbors_weights[Morton::XYToMorton(x, y)];
-			nw.clear();
-			nw.reserve(influence_size * influence_size);
-
-			//n for neighbor
-			kernel_idy = 0;
-			kernel_idx = 0;
-
-			for (int ny = -R; ny < half_infl_size; ++ny)
+			for (int nx = -R; nx < half_infl_size; ++nx)
 			{
-				for (int nx = -R; nx < half_infl_size; ++nx)
-				{
-					uint32_t nz = Morton::XYToMorton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
-		
-					float weight = Kernel::K[kernel_idy][kernel_idx];
+				uint32_t nz = Morton::XYToMorton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
 
-					if (weight > 1e-8f)
-						nw.push_back({ nz, weight});
+				float weight = Kernel::K[kernel_idy][kernel_idx];
 
-					kernel_idx++;
-				}
+				if (weight > 1e-8f)
+					nw.push_back({ nz, weight });
 
-				kernel_idy++;
-				kernel_idx = 0;
+				kernel_idx++;
 			}
+
+			kernel_idy++;
+			kernel_idx = 0;
 		}
 	}
 }

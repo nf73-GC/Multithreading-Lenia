@@ -18,7 +18,10 @@ public:
 	std::vector<float> next_states;
 
 	//neighbor pointer* and float value from the Kernel model
-	std::vector<std::vector<std::pair<uint32_t, float>>> neighbors_weights;
+
+	//all the neighbors are stored (in several exemples)
+	std::vector<std::pair<uint32_t, float>> neighbors_weights;
+	size_t neighbors_per_cell_count = 0;
 
 public:
 	Grid() = default;
