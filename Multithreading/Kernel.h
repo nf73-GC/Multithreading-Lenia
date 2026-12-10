@@ -13,6 +13,9 @@ struct Kernel
 	//params -> u = var, mu, sigma
 	static std::function<float(float, float, float)> growth;
 
+	static float ExponentialShell(float r);
+	static float ExponentialGrowth(float u, float mu, float sigma);
+
 	//define .size() rings with float influence around a cell
 	static std::vector<float> skeleton;
 

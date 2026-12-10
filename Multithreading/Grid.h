@@ -17,7 +17,8 @@ public:
 	std::vector<float> current_states;
 	std::vector<float> next_states;
 
-	std::vector<std::vector<std::pair<uint64_t, float>>> neighbors_weights;
+	//neighbor pointer* and float value from the Kernel model
+	std::vector<std::vector<std::pair<uint32_t, float>>> neighbors_weights;
 
 public:
 	Grid() = default;
@@ -25,8 +26,8 @@ public:
 	void Update();
 
 	std::vector<Pixel> const& GetPixels() const;
-	void UpdatePixelsChunk(int chunkX, int chunkY);
-	void UpdateCellsChunk(int chunkX, int chunkY);
+	void UpdatePixelsChunk(uint32_t chunkX, uint32_t chunkY);
+	void UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY);
 
 	void Init(); 
 	void InitAsNoise();
@@ -34,6 +35,9 @@ public:
 private:
 	std::vector<Pixel> pixels;
 	std::vector<Pixel> gradient_colors;
+	size_t color_count = 0;
+	float step = 0;
+
 	TaskScheduler m_scheduler;
 
 	std::vector<Task> m_tasksUpdateCell;

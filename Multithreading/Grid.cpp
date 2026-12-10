@@ -24,18 +24,26 @@ void Grid::Init()
 	gradient_colors.push_back(Pixel(1, 0, 0)); //Red
 	gradient_colors.push_back(Pixel(0.1f, 0, 0)); //Dark red
 
-
-	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
+	if (gradient_colors.empty())
 	{
-		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
+		std::cerr << "No gradient is defined for the pixel colors\n";
+		exit(-1);
+	}
+
+	color_count = gradient_colors.size();
+	step = 1.f / (float)color_count;
+
+	for (uint32_t x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
+	{
+		for (uint32_t y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
 		{
 			m_tasksUpdateCell.push_back(std::move(Task(&Grid::UpdateCellsChunk, this, x, y)));
 		}
 	}
 
-	for (int x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
+	for (uint32_t x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
 	{
-		for (int y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
+		for (uint32_t y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
 		{
 			m_tasksUpdatePixel.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
 		}
@@ -49,15 +57,7 @@ void Grid::Init()
 
 Pixel Grid::GetColorFromState(float state) const
 {
-	if (gradient_colors.empty())
-	{
-		std::cerr << "No gradient is defined for the pixel colors\n";
-		return Pixel();
-	}
-
-	const size_t color_count = gradient_colors.size();
-
-	size_t color_idx = state * color_count;
+	size_t color_idx = (size_t)(state * color_count);
 	if (color_idx >= color_count)
 		color_idx = color_count - 1;
 
@@ -69,19 +69,15 @@ Pixel Grid::GetColorFromState(float state) const
 	const Pixel& color = gradient_colors[color_idx];
 	const Pixel& next_color = gradient_colors[color_idx_next];
 
-	const float step = 1.f / color_count;
-
 	const float min_ratio = color_idx * step;
-	const float max_ratio = (color_idx + 1) * step;
 
-	const float ratio_in_color = (state - min_ratio) / (max_ratio - min_ratio);
+	const float ratio_in_color = (state - min_ratio) / ((color_idx + 1) * step - min_ratio);
 
-	Pixel final_p = color.Add(next_color.Sub(color).Mul(ratio_in_color));
-
-	return  final_p;
+	//Final pixel color
+	return color.Add(next_color.Sub(color).Mul(ratio_in_color));
 }
 
-void Grid::UpdateCellsChunk(int chunkX, int chunkY)
+void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 {
 	uint64_t zStart = Morton::XYToMorton(chunkX, chunkY);
 	uint64_t zEnd = zStart + m_cellsByChunk;
@@ -145,7 +141,7 @@ void Grid::InitKernel()
 				Kernel::K[y][x] = 0.f;
 			else
 			{
-				float result = Kernel::shell(r_in_ring) * Kernel::skeleton[ring_idx];
+				float result = Kernel::ExponentialShell(r_in_ring) * Kernel::skeleton[ring_idx];
 				Kernel::K[y][x] = result;
 				sum += result;
 			}
@@ -172,12 +168,12 @@ void Grid::InitAsNoise()
 	if(current_states.empty())
 		current_states.resize(GRID_SIZE, 0.f);
 
-	for (size_t y = 0; y < GRID_HEIGHT; ++y)
+	for (uint32_t y = 0; y < GRID_HEIGHT; ++y)
 	{
-		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		for (uint32_t x = 0; x < GRID_WIDTH; ++x)
 		{
-			uint64_t z = Morton::XYToMorton(x, y);
-			current_states[z] = PerlinNoise::Generate(x, y, 0.02f, 8);
+			uint32_t z = Morton::XYToMorton(x, y);
+			current_states[z] = PerlinNoise::Generate((float)x, (float)y, 0.02f, 8);
 		}
 	}
 
@@ -195,11 +191,11 @@ void Grid::InitNeighborsWeights()
 	size_t kernel_idx = 0;
 	size_t kernel_idy = 0;
 
-	for (size_t y = 0; y < GRID_HEIGHT; ++y)
+	for (uint32_t y = 0; y < GRID_HEIGHT; ++y)
 	{
-		for (size_t x = 0; x < GRID_WIDTH; ++x)
+		for (uint32_t x = 0; x < GRID_WIDTH; ++x)
 		{
-			std::vector<std::pair<uint64_t, float>>& nw = neighbors_weights[Morton::XYToMorton(x, y)];
+			std::vector<std::pair<uint32_t, float>>& nw = neighbors_weights[Morton::XYToMorton(x, y)];
 			nw.clear();
 			nw.reserve(influence_size * influence_size);
 
@@ -211,12 +207,12 @@ void Grid::InitNeighborsWeights()
 			{
 				for (int nx = -R; nx < half_infl_size; ++nx)
 				{
-					uint64_t nz = Morton::XYToMorton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
+					uint32_t nz = Morton::XYToMorton(WrapCoord((int)x + nx, GRID_WIDTH), WrapCoord((int)y + ny, GRID_HEIGHT));
 		
 					float weight = Kernel::K[kernel_idy][kernel_idx];
 
 					if (weight > 1e-8f)
-						nw.push_back({ nz, weight });
+						nw.push_back({ nz, weight});
 
 					kernel_idx++;
 				}
@@ -239,14 +235,14 @@ std::vector<Pixel> const& Grid::GetPixels() const
 	return pixels;
 }
 
-void Grid::UpdatePixelsChunk(int chunkX, int chunkY)
+void Grid::UpdatePixelsChunk(uint32_t chunkX, uint32_t chunkY)
 {
-	int chunkEndX = chunkX + CHUNK_SIZE;
-	int chunkEndY = chunkY + CHUNK_SIZE;
+	uint32_t chunkEndX = chunkX + CHUNK_SIZE;
+	uint32_t chunkEndY = chunkY + CHUNK_SIZE;
 
-	for (int x = chunkX; x < chunkEndX; x++)
+	for (uint32_t x = chunkX; x < chunkEndX; ++x)
 	{
-		for (int y = chunkY; y < chunkEndY; y++)
+		for (uint32_t y = chunkY; y < chunkEndY; ++y)
 		{
 			pixels[y * GRID_WIDTH + x] = GetColorFromState(current_states[Morton::XYToMorton(x, y)]);
 		}

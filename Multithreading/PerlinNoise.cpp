@@ -94,7 +94,7 @@ void PerlinNoise::InitTable()
 
 void PerlinNoise::Shuffle()
 {
-	for (int i = m_permutation_table.size() - 1; i > 0; i--)
+	for (size_t i = m_permutation_table.size() - 1; i > 0; i--)
 	{
 		const int index = rand() % i;
 		const int tmp_val = m_permutation_table[i];
