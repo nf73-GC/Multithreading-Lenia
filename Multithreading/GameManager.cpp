@@ -1,4 +1,5 @@
 #include "GameManager.h"
+#include <SDL3/SDL_keyboard.h>
 
 GameManager* GameManager::m_inst = nullptr;
 
@@ -66,8 +67,6 @@ void GameManager::MainLoop()
 		current = std::chrono::steady_clock::now();
 		dt = std::chrono::duration_cast<std::chrono::milliseconds>(current - last).count() / 1'000.f;
 		last = current;
-
-		std::cout << 1.f / dt << " FPS" << std::endl;
 
 		Update();
 		Draw();
@@ -149,41 +148,14 @@ void GameManager::HandleEvent(const SDL_Event& event)
 			grid.InitAsNoise();
 			return;
 		}
-
-		int factor = 0;
-
-		if (event.key.key == SDLK_Z)
-			factor = 1;
-		else if (event.key.key == SDLK_S)
-			factor = -1;
-
-		if (factor != 0)
-		{
-			plane.w += factor * size_add;
-			plane.h += factor * size_add;
-
-			plane.x -= factor * size_add * 0.5f;
-			plane.y -= factor * size_add * 0.5f;
-		}
-
-		int moveX = 0, moveY = 0;
-
-		if (event.key.key == SDLK_LEFT)
-			moveX -= 1;
-		if (event.key.key == SDLK_RIGHT)
-			moveX += 1;
-		if (event.key.key == SDLK_UP)
-			moveY -= 1;
-		if (event.key.key == SDLK_DOWN)
-			moveY += 1;
-
-		plane.x += moveX * move_speed;
-		plane.y += moveY * move_speed;
 	}
 }
 
 void GameManager::Update()
 {
+	std::cout << 1.f / dt << " FPS" << std::endl;
+
+	HandleKeyPressed();
 	grid.Update();
 }
 
@@ -200,6 +172,46 @@ void GameManager::Draw()
 	SDL_RenderClear(renderer);
 	SDL_RenderTexture(renderer, texture, NULL, &GameManager::Get()->plane);
 	SDL_RenderPresent(renderer);
+}
+
+void GameManager::HandleKeyPressed()
+{
+	SDL_PumpEvents(); 
+
+	const bool* keystate = SDL_GetKeyboardState(nullptr);
+
+	zoom_factor = 0;
+
+	if (keystate[SDL_SCANCODE_W])
+		zoom_factor = 1;
+	else if (keystate[SDL_SCANCODE_S])
+		zoom_factor = -1;
+
+	if (zoom_factor != 0)
+	{
+		plane.w += zoom_factor * size_add;
+		plane.h += zoom_factor * size_add;
+
+		plane.x -= zoom_factor * size_add * 0.5f;
+		plane.y -= zoom_factor * size_add * 0.5f;
+	}
+
+	moveX = 0, moveY = 0;
+
+	if (keystate[SDL_SCANCODE_LEFT])
+		moveX -= 1;
+	
+	if (keystate[SDL_SCANCODE_RIGHT])
+		moveX += 1;
+
+	if (keystate[SDL_SCANCODE_UP])
+		moveY -= 1;
+
+	if (keystate[SDL_SCANCODE_DOWN])
+		moveY += 1;
+
+	plane.x += moveX * move_speed * dt;
+	plane.y += moveY * move_speed * dt;
 }
 
 void GameManager::UnInit()

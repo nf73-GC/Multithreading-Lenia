@@ -32,9 +32,11 @@ private:
 	static GameManager* m_inst;
 
 	//when zoom in or out, this amount will be added or removed from the rect
-	int size_add = 10;
-	float move_speed = 10.f;
+	int size_add = 20;
+	float move_speed = 200.f;
 
+	int zoom_factor = 1;
+	int moveX = 0, moveY = 0;
 private:
 	void MainLoop();
 
@@ -44,6 +46,8 @@ private:
 	void Update();
 
 	void Draw();
+
+	void HandleKeyPressed();
 
 	void UnInit();
 };
