@@ -32,6 +32,109 @@ GameManager* GameManager::Get()
 	return m_inst;
 }
 
+void GameManager::Run()
+{
+	if (Init() != 0)
+		return;
+
+	MainLoop();
+}
+
+void GameManager::MainLoop()
+{
+	std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
+	std::chrono::steady_clock::time_point current = last;
+
+	while (isRunning) {
+		uint64_t start = SDL_GetPerformanceCounter();
+
+		while (SDL_PollEvent(&event)) {
+			if (event.type == SDL_EVENT_QUIT) {
+				isRunning = false;
+			}
+
+			HandleEvent(event);
+		}
+
+		uint64_t end = SDL_GetPerformanceCounter();
+		float elapsed = (float)(end - start) / (float)SDL_GetPerformanceFrequency();
+
+		if (elapsed < TARGET_FRAME_RATE) {
+			SDL_Delay((uint32_t)((TARGET_FRAME_RATE - elapsed) * 1000.f));
+		}
+
+		current = std::chrono::steady_clock::now();
+		dt = std::chrono::duration_cast<std::chrono::milliseconds>(current - last).count() / 1'000.f;
+		last = current;
+
+		std::cout << 1.f / dt << " FPS" << std::endl;
+
+		Update(FIXED_DT);
+		Draw();
+	}
+
+	UnInit();
+}
+
+int GameManager::Init()
+{
+	srand(time(nullptr));
+
+	if (!SDL_Init(SDL_INIT_VIDEO)) {
+		fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+		return EXIT_FAILURE;
+	}
+
+	window = SDL_CreateWindow(
+		"Lenia",
+		WINDOW_WIDTH,
+		WINDOW_HEIGHT,
+		0
+	);
+
+	if (window == NULL) {
+		fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
+		SDL_Quit();
+		return EXIT_FAILURE;
+	}
+
+	renderer = SDL_CreateRenderer(
+		window,
+		NULL
+	);
+
+	if (renderer == NULL) {
+		fprintf(stderr, "SDL_CreateRenderer failed: %s\n", SDL_GetError());
+
+		SDL_DestroyWindow(window);
+		SDL_Quit();
+
+		return EXIT_FAILURE;
+	}
+
+	texture = SDL_CreateTexture(
+		renderer,
+		SDL_PIXELFORMAT_RGBA128_FLOAT,
+		SDL_TEXTUREACCESS_STREAMING,
+		GRID_WIDTH,
+		GRID_HEIGHT
+	);
+
+	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+
+	if (texture == NULL) {
+		fprintf(stderr, "SDL_CreateTexture failed: %s\n", SDL_GetError());
+
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroyWindow(window);
+		SDL_Quit();
+
+		return EXIT_FAILURE;
+	}
+
+	return 0;
+}
+
 void GameManager::HandleEvent(const SDL_Event& event)
 {
 	if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_ESCAPE))
@@ -82,4 +185,26 @@ void GameManager::HandleEvent(const SDL_Event& event)
 void GameManager::Update()
 {
 	grid.Update();
+}
+
+void GameManager::Draw()
+{
+	SDL_UpdateTexture(
+		texture,
+		NULL,
+		GameManager::Get()->grid.GetPixels().data(),
+		(int)(GRID_WIDTH * sizeof(Pixel))
+	);
+
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
+	SDL_RenderClear(renderer);
+	SDL_RenderTexture(renderer, texture, NULL, &GameManager::Get()->plane);
+	SDL_RenderPresent(renderer);
+}
+
+void GameManager::UnInit()
+{
+	SDL_DestroyRenderer(renderer);
+	SDL_DestroyWindow(window);
+	SDL_Quit();
 }
