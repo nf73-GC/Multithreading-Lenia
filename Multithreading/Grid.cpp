@@ -88,9 +88,9 @@ void Grid::UpdateCellsChunk(int chunkX, int chunkY)
 			uint64_t z = Morton::XYToMorton(x, y);
 
 			float potential_u = 0.f;
-			for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
+			for (const std::pair<float*, float>& pair : neighbors_weights[z])
 			{
-				potential_u += current_states[pair.first] * pair.second;
+				potential_u += (*pair.first) * pair.second;
 			}
 
 			next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
@@ -199,7 +199,7 @@ void Grid::InitNeighborsWeights()
 	{
 		for (size_t x = 0; x < GRID_WIDTH; ++x)
 		{
-			std::vector<std::pair<uint64_t, float>>& nw = neighbors_weights[Morton::XYToMorton(x, y)];
+			std::vector<std::pair<float*, float>>& nw = neighbors_weights[Morton::XYToMorton(x, y)];
 			nw.clear();
 			nw.reserve(influence_size * influence_size);
 
@@ -216,7 +216,7 @@ void Grid::InitNeighborsWeights()
 					float weight = Kernel::K[kernel_idy][kernel_idx];
 
 					if (weight > 1e-8f)
-						nw.push_back({ nz, weight });
+						nw.push_back({ &current_states[nz], weight});
 
 					kernel_idx++;
 				}

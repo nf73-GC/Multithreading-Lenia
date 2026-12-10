@@ -17,7 +17,8 @@ public:
 	std::vector<float> current_states;
 	std::vector<float> next_states;
 
-	std::vector<std::vector<std::pair<uint64_t, float>>> neighbors_weights;
+	//neighbor pointer* and float value from the Kernel model
+	std::vector<std::vector<std::pair<float*, float>>> neighbors_weights;
 
 public:
 	Grid() = default;
