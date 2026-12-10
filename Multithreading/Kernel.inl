@@ -4,7 +4,7 @@
 inline float Kernel::ExponentialShell(float r)
 {
 	//alpha = 4
-	return std::exp(4 - (4 / (4 * r * (1 - r))));
+	return std::exp(4.f - (4.f / (4.f * r * (1.f - r))));
 };
 
 inline float Kernel::ExponentialGrowth(float u, float mu, float sigma)
