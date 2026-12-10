@@ -4,6 +4,8 @@
 #include "Morton.h"
 #include "Kernel.h"
 
+#include "Benchmark.h"
+
 #include <algorithm>
 
 void Grid::Init()

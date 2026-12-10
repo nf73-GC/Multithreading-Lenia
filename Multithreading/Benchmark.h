@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <string>
 #include <iostream>
+#include <thread>
 
 class Benchmark {
 public:
@@ -11,7 +12,7 @@ public:
     static void End(const std::string& tag);
 
 private:
-    static std::unordered_map<std::string, std::chrono::steady_clock::time_point> startTimes;
+    static std::unordered_map<std::thread::id,std::unordered_map<std::string, std::chrono::steady_clock::time_point>> startTimes;
 };
 
 #endif

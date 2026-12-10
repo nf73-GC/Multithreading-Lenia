@@ -1,17 +1,25 @@
 #include "Benchmark.h"
 
-std::unordered_map<std::string, std::chrono::steady_clock::time_point> Benchmark::startTimes;
+std::unordered_map<std::thread::id, std::unordered_map<std::string, std::chrono::steady_clock::time_point>> Benchmark::startTimes;
 
 void Benchmark::Start(const std::string& tag)
 {
-    startTimes[tag] = std::chrono::steady_clock::now();
+    startTimes[std::this_thread::get_id()][tag] = std::chrono::steady_clock::now();
 }
 
 void Benchmark::End(const std::string& tag)
 {
-    auto it = startTimes.find(tag);
-    if (it == startTimes.end()) {
-        std::cerr << "[Benchmark] Tag inconnu: " << tag << std::endl;
+    auto itThread = startTimes.find(std::this_thread::get_id());
+    if (itThread == startTimes.end())
+    {
+        std::cerr << "[Benchmark] Nothing on this thread " << tag << std::endl;
+        return;
+    }
+
+    auto it = itThread->second.find(tag);
+    if (it == itThread->second.end())
+    {
+        std::cerr << "[Benchmark] Tag unknown: " << tag << std::endl;
         return;
     }
 
@@ -31,5 +39,5 @@ void Benchmark::End(const std::string& tag)
     }
 
     std::cout << std::endl;
-    startTimes.erase(it);
+    itThread->second.erase(it);
 }
