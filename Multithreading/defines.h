@@ -18,6 +18,8 @@ constexpr int GRID_HEIGHT = 1024;
 constexpr float MU = 0.13f;
 constexpr float SIGMA = 0.013f;
 
+constexpr float TWO_SIGMASIGMA = 2.f * SIGMA * SIGMA;
+
 constexpr uint64_t GRID_SIZE = (uint64_t)(GRID_WIDTH * GRID_HEIGHT);
 
 #endif

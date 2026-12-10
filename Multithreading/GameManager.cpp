@@ -11,18 +11,6 @@ GameManager::GameManager()
 	Kernel::influence_range = 8;
 	Kernel::skeleton = { 1.f };
 
-	//const int alpha = 4;
-
-	/*Kernel::shell = [&](float r) -> float
-		{
-			return std::exp(alpha - (alpha / (4 * r * (1 - r))));
-		};
-
-	Kernel::growth = [&](float u, float mu, float sigma) -> float
-		{
-			return 2.f * std::exp(-((u - mu) * (u - mu)) / (2.f * sigma * sigma)) - 1.f;
-		};*/
-
 	grid.Init();
 }
 
