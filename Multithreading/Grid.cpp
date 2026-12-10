@@ -40,6 +40,9 @@ void Grid::Init()
 			m_tasksUpdatePixel.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
 		}
 	}
+
+	m_cellsByChunk = static_cast<uint64_t>(CHUNK_SIZE * CHUNK_SIZE);
+
 	m_scheduler.SetTasks(&m_tasksUpdateCell, 0);
 	m_scheduler.SetTasks(&m_tasksUpdatePixel, 1);
 }
@@ -80,23 +83,18 @@ Pixel Grid::GetColorFromState(float state) const
 
 void Grid::UpdateCellsChunk(int chunkX, int chunkY)
 {
-	int chunkEndX = chunkX + CHUNK_SIZE;
-	int chunkEndY = chunkY + CHUNK_SIZE;
+	uint64_t zStart = Morton::XYToMorton(chunkX, chunkY);
+	uint64_t zEnd = zStart + m_cellsByChunk;
 
-	for (int x = chunkX; x < chunkEndX; x++)
+	for (uint64_t z = zStart; z < zEnd; z++)
 	{
-		for (int y = chunkY; y < chunkEndY; y++)
+		float potential_u = 0.f;
+		for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
 		{
-			uint64_t z = Morton::XYToMorton(x, y);
-
-			float potential_u = 0.f;
-			for (const std::pair<uint64_t, float>& pair : neighbors_weights[z])
-			{
-				potential_u += current_states[pair.first] * pair.second;
-			}
-
-			next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
+			potential_u += current_states[pair.first] * pair.second;
 		}
+
+		next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::growth(potential_u, MU, SIGMA), 0.f, 1.f);
 	}
 }
 

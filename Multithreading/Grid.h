@@ -38,6 +38,9 @@ private:
 
 	std::vector<Task> m_tasksUpdateCell;
 	std::vector<Task> m_tasksUpdatePixel;
+
+	uint64_t m_cellsByChunk;
+
 private:
 	Pixel GetColorFromState(float state) const;
 
