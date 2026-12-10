@@ -37,6 +37,10 @@ private:
 
 	int zoom_factor = 1;
 	int moveX = 0, moveY = 0;
+
+	std::string window_name = "";
+	float delay_name = 1.f;
+
 private:
 	void MainLoop();
 

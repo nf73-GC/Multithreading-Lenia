@@ -1,5 +1,6 @@
 #include "GameManager.h"
 #include <SDL3/SDL_keyboard.h>
+#include <string>
 
 GameManager* GameManager::m_inst = nullptr;
 
@@ -10,9 +11,9 @@ GameManager::GameManager()
 	Kernel::influence_range = 8;
 	Kernel::skeleton = { 1.f };
 
-	const int alpha = 4;
+	//const int alpha = 4;
 
-	Kernel::shell = [&](float r) -> float
+	/*Kernel::shell = [&](float r) -> float
 		{
 			return std::exp(alpha - (alpha / (4 * r * (1 - r))));
 		};
@@ -20,7 +21,7 @@ GameManager::GameManager()
 	Kernel::growth = [&](float u, float mu, float sigma) -> float
 		{
 			return 2.f * std::exp(-((u - mu) * (u - mu)) / (2.f * sigma * sigma)) - 1.f;
-		};
+		};*/
 
 	grid.Init();
 }
@@ -43,8 +44,8 @@ void GameManager::Run()
 
 void GameManager::MainLoop()
 {
-	std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
-	std::chrono::steady_clock::time_point current = last;
+	uint64_t current = SDL_GetTicks();
+	uint64_t last = current;
 
 	while (isRunning) {
 		uint64_t start = SDL_GetPerformanceCounter();
@@ -64,11 +65,12 @@ void GameManager::MainLoop()
 			SDL_Delay((uint32_t)((TARGET_FRAME_RATE - elapsed) * 1000.f));
 		}
 
-		current = std::chrono::steady_clock::now();
-		dt = std::chrono::duration_cast<std::chrono::milliseconds>(current - last).count() / 1'000.f;
+		current = SDL_GetTicks();
+		dt = (current - last) / 1'000.f;
+
 		last = current;
 
-		Update();
+		Update(); 
 		Draw();
 	}
 
@@ -153,7 +155,15 @@ void GameManager::HandleEvent(const SDL_Event& event)
 
 void GameManager::Update()
 {
-	std::cout << 1.f / dt << " FPS" << std::endl;
+	if (delay_name < 0)
+	{
+		delay_name = 1.f;
+
+		window_name = "Lenia : " + std::to_string((1.f / dt)) + " FPS";
+		SDL_SetWindowTitle(window, window_name.data());
+	}
+
+	delay_name -= dt;
 
 	HandleKeyPressed();
 	grid.Update();
@@ -168,7 +178,6 @@ void GameManager::Draw()
 		(int)(GRID_WIDTH * sizeof(Pixel))
 	);
 
-	SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
 	SDL_RenderClear(renderer);
 	SDL_RenderTexture(renderer, texture, NULL, &GameManager::Get()->plane);
 	SDL_RenderPresent(renderer);
@@ -199,16 +208,16 @@ void GameManager::HandleKeyPressed()
 	moveX = 0, moveY = 0;
 
 	if (keystate[SDL_SCANCODE_LEFT])
-		moveX -= 1;
+		moveX += 1;
 	
 	if (keystate[SDL_SCANCODE_RIGHT])
-		moveX += 1;
+		moveX -= 1;
 
 	if (keystate[SDL_SCANCODE_UP])
-		moveY -= 1;
+		moveY += 1;
 
 	if (keystate[SDL_SCANCODE_DOWN])
-		moveY += 1;
+		moveY -= 1;
 
 	plane.x += moveX * move_speed * dt;
 	plane.y += moveY * move_speed * dt;

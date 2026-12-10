@@ -6,15 +6,15 @@
 
 namespace Morton
 {
-	uint64_t XYToMorton(uint32_t x, uint32_t y)
+	uint32_t XYToMorton(uint32_t x, uint32_t y)
 	{
 		return _pdep_u32(x, 0x55555555) | _pdep_u32(y, 0xaaaaaaaa);
 	}
 
-	void MortonToXY(uint64_t m, uint32_t* x, uint32_t* y)
+	void MortonToXY(uint32_t m, uint32_t* x, uint32_t* y)
 	{
-		*x = _pext_u64(m, 0x5555555555555555);
-		*y = _pext_u64(m, 0xaaaaaaaaaaaaaaaa);
+		*x = _pext_u32(m, 0x5555555555555555);
+		*y = _pext_u32(m, 0xaaaaaaaaaaaaaaaa);
 	}
 }
 

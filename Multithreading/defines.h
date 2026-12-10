@@ -10,9 +10,9 @@ constexpr float TARGET_FRAME_RATE = 1.f / 480.f;
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;
 
-constexpr int CHUNK_SIZE = 32;
-constexpr int GRID_WIDTH = 512;
-constexpr int GRID_HEIGHT = 512;
+constexpr int CHUNK_SIZE = 16;
+constexpr int GRID_WIDTH = 1024;
+constexpr int GRID_HEIGHT = 1024;
 
 //Data for Growth Function
 constexpr float MU = 0.13f;
