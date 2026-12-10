@@ -230,8 +230,8 @@ void Grid::InitNeighborsWeights()
 
 void Grid::Update()
 {
-	m_scheduler.ExecuteAndWait();
-	current_states = next_states;
+	m_scheduler.ExecuteAndWait(); 
+	std::swap(current_states, next_states);
 }
 
 std::vector<Pixel> const& Grid::GetPixels() const

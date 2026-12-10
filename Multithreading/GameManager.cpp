@@ -6,7 +6,7 @@ GameManager::GameManager()
 {
 	plane = { (WINDOW_WIDTH - WINDOW_HEIGHT) * 0.5f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
 
-	Kernel::influence_range = 10;
+	Kernel::influence_range = 8;
 	Kernel::skeleton = { 1.f };
 
 	const int alpha = 4;
@@ -69,7 +69,7 @@ void GameManager::MainLoop()
 
 		std::cout << 1.f / dt << " FPS" << std::endl;
 
-		Update(FIXED_DT);
+		Update();
 		Draw();
 	}
 
@@ -78,7 +78,7 @@ void GameManager::MainLoop()
 
 int GameManager::Init()
 {
-	srand(time(nullptr));
+	srand(static_cast<unsigned int>(time(nullptr)));
 
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
 		fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());

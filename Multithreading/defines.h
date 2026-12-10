@@ -10,7 +10,7 @@ constexpr float TARGET_FRAME_RATE = 1.f / 480.f;
 constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;
 
-constexpr int CHUNK_SIZE = 64;
+constexpr int CHUNK_SIZE = 32;
 constexpr int GRID_WIDTH = 512;
 constexpr int GRID_HEIGHT = 512;
 

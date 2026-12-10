@@ -41,7 +41,7 @@ private:
 	int Init();
 
 	void HandleEvent(const SDL_Event& event);
-	void Update(float dt);
+	void Update();
 
 	void Draw();
 
