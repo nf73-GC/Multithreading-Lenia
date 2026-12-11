@@ -88,12 +88,14 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 			count++;
 		}
 
-		next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::ExponentialGrowth(potential_u, MU, SIGMA), 0.f, 1.f);
+		next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::growth(potential_u), 0.f, 1.f);
 	}
 }
 
 void Grid::InitKernel()
 {
+	Kernel::K = {};
+
 	const int R = Kernel::influence_range;
 	const int influence_size = 2 * R + 1;
 	const int half_infl_size = R + 1;
@@ -142,7 +144,7 @@ void Grid::InitKernel()
 				Kernel::K[y][x] = 0.f;
 			else
 			{
-				float result = Kernel::ExponentialShell(r_in_ring) * Kernel::skeleton[ring_idx];
+				float result = Kernel::shell(r_in_ring) * Kernel::skeleton[ring_idx];
 				Kernel::K[y][x] = result;
 				sum += result;
 			}
@@ -192,7 +194,7 @@ void Grid::InitAsNoise()
 		for (uint32_t x = 0; x < GRID_WIDTH; ++x)
 		{
 			uint32_t z = Morton::XYToMorton(x, y);
-			current_states[z] = PerlinNoise::Generate((float)x, (float)y, 0.02f, 8);
+			current_states[z] = PerlinNoise::Generate((float)x, (float)y, 0.002f, 8);
 		}
 	}
 
