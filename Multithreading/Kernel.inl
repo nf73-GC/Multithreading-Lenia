@@ -11,5 +11,5 @@ inline float Kernel::ExponentialGrowth(float u, float mu, float sigma)
 {
 	const float umu = u - mu;
 
-	return -1.f + 2.f * std::exp(-(umu * umu) / TWO_SIGMASIGMA);
+	return -1.f + 2.f * std::exp(-(umu * umu) * INV_TWO_SIGMASIGMA);
 };

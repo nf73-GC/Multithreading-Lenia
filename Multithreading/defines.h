@@ -12,13 +12,13 @@ constexpr int WINDOW_HEIGHT = 720;
 
 constexpr int CHUNK_SIZE = 16;
 constexpr int GRID_WIDTH = 1024;
-constexpr int GRID_HEIGHT = 1024;
+constexpr int GRID_HEIGHT = GRID_WIDTH;
 
 //Data for Growth Function
 constexpr float MU = 0.13f;
 constexpr float SIGMA = 0.013f;
 
-constexpr float TWO_SIGMASIGMA = 2.f * SIGMA * SIGMA;
+constexpr float INV_TWO_SIGMASIGMA = 1.f / (2.f * SIGMA * SIGMA);
 
 constexpr uint64_t GRID_SIZE = (uint64_t)(GRID_WIDTH * GRID_HEIGHT);
 

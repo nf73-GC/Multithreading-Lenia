@@ -8,8 +8,6 @@
 #include "Pixel.h"
 #include "TaskScheduler.h"
 
-#include <stdfloat>
-
 //SOA Grid for Cells
 struct Grid
 {
