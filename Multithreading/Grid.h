@@ -8,6 +8,8 @@
 #include "Pixel.h"
 #include "TaskScheduler.h"
 
+#include <stdfloat>
+
 //SOA Grid for Cells
 struct Grid
 {
@@ -18,9 +20,11 @@ public:
 	std::vector<float> next_states;
 
 	//neighbor pointer* and float value from the Kernel model
-
+	// 
 	//all the neighbors are stored (in several exemples)
-	std::vector<std::pair<uint32_t, float>> neighbors_weights;
+	std::vector<uint32_t> neighbors_ids;
+	std::vector<float> neighbors_weights;
+
 	size_t neighbors_per_cell_count = 0;
 
 public:

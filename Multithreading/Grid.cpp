@@ -84,6 +84,7 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 
 	for (uint64_t z = zStart; z < zEnd; z++)
 	{
+		size_t count = 0;
 		float potential_u = 0.f;
 
 		uint64_t begin_offset = z * neighbors_per_cell_count;
@@ -91,9 +92,8 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 
 		for (uint64_t i = begin_offset; i < end_offset; ++i)
 		{
-			const std::pair<uint32_t, float>& pair = neighbors_weights[i];
-
-			potential_u += current_states[pair.first] * pair.second;
+			potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
+			count++;
 		}
 
 		next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::ExponentialGrowth(potential_u, MU, SIGMA), 0.f, 1.f);
@@ -170,6 +170,8 @@ void Grid::InitKernel()
 	}
 
 	//count for neighbors
+	neighbors_weights.clear();
+
 	neighbors_per_cell_count = 0;
 	for (int y = 0; y < influence_size; ++y)
 	{
@@ -178,7 +180,10 @@ void Grid::InitKernel()
 			float weight = Kernel::K[y][x];
 
 			if (weight > 1e-8f)
+			{
+				neighbors_weights.push_back(weight);
 				++neighbors_per_cell_count;
+			}
 		}
 	}
 }
@@ -208,7 +213,7 @@ void Grid::InitNeighborsWeights()
 	const int influence_size = 2 * R + 1;
 	const int half_infl_size = R + 1;
 
-	std::vector<std::pair<uint32_t, float>>& nw = neighbors_weights;
+	std::vector<uint32_t>& nw = neighbors_ids;
 	nw.reserve(GRID_SIZE * influence_size * influence_size);
 
 	uint32_t x = 0, y = 0;
@@ -232,7 +237,7 @@ void Grid::InitNeighborsWeights()
 				float weight = Kernel::K[kernel_idy][kernel_idx];
 
 				if (weight > 1e-8f)
-					nw.push_back({ nz, weight });
+					nw.push_back(nz);
 
 				kernel_idx++;
 			}
