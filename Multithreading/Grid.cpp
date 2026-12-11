@@ -10,19 +10,19 @@
 
 void Grid::Init()
 {
-	pixels.resize(GRID_SIZE, Pixel(0, 0, 0));
+	pixels.resize(GRID_SIZE, Pixel(0));
 
 	InitAsNoise();
 	InitKernel();
 	InitNeighborsWeights();
 
-	gradient_colors.push_back(Pixel(0.01f, 0, 0.03f)); //Dark purple
-	gradient_colors.push_back(Pixel(0, 0, 1)); //Blue
-	gradient_colors.push_back(Pixel(0, 1, 1)); //Cyan
-	gradient_colors.push_back(Pixel(0, 1, 0)); //Green
-	gradient_colors.push_back(Pixel(1, 1, 0)); //Yellow
-	gradient_colors.push_back(Pixel(1, 0, 0)); //Red
-	gradient_colors.push_back(Pixel(0.1f, 0, 0)); //Dark red
+	gradient_colors.push_back(Pixel(20, 0, 20)); //Dark purple
+	gradient_colors.push_back(Pixel(0, 0, 255)); //Blue
+	gradient_colors.push_back(Pixel(0, 255, 255)); //Cyan
+	gradient_colors.push_back(Pixel(0, 255, 0)); //Green
+	gradient_colors.push_back(Pixel(255, 255, 0)); //Yellow
+	gradient_colors.push_back(Pixel(255, 0, 0)); //Red
+	gradient_colors.push_back(Pixel(100, 0, 0)); //Dark red
 
 	if (gradient_colors.empty())
 	{
@@ -63,11 +63,10 @@ Pixel Grid::GetColorFromState(float state) const
 	const Pixel& next_color = gradient_colors[color_idx_next];
 
 	const float min_ratio = color_idx * step;
-
 	const float ratio_in_color = (state - min_ratio) / ((color_idx + 1) * step - min_ratio);
 
 	//Final pixel color
-	return color.Add(next_color.Sub(color).Mul(ratio_in_color));
+	return Pixel::Interpolate(color, next_color, ratio_in_color);
 }
 
 void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
