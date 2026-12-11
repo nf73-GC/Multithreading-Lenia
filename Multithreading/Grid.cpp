@@ -10,7 +10,7 @@
 
 void Grid::Init()
 {
-	pixels.resize(GRID_SIZE, Pixel(0, 0, 0));
+	pixels.resize(GRID_SIZE, Pixel(0));
 
 	InitAsNoise();
 	InitKernel();

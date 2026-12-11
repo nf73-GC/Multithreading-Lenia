@@ -103,7 +103,7 @@ int GameManager::Init()
 
 	texture = SDL_CreateTexture(
 		renderer,
-		SDL_PIXELFORMAT_RGB24,
+		SDL_PIXELFORMAT_RGB565,
 		SDL_TEXTUREACCESS_STREAMING,
 		GRID_WIDTH,
 		GRID_HEIGHT
