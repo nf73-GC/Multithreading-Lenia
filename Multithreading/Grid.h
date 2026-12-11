@@ -19,9 +19,6 @@ public:
 	std::vector<float> current_states;
 	std::vector<float> next_states;
 
-	//neighbor pointer* and float value from the Kernel model
-	// 
-	//all the neighbors are stored (in several exemples)
 	std::vector<uint32_t> neighbors_ids;
 	std::vector<float> neighbors_weights;
 

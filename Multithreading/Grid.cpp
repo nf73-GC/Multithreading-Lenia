@@ -38,13 +38,6 @@ void Grid::Init()
 		for (uint32_t y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
 		{
 			m_tasksUpdateCell.push_back(std::move(Task(&Grid::UpdateCellsChunk, this, x, y)));
-		}
-	}
-
-	for (uint32_t x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
-	{
-		for (uint32_t y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
-		{
 			m_tasksUpdatePixel.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
 		}
 	}

@@ -13,8 +13,8 @@ namespace Morton
 
 	void MortonToXY(uint32_t m, uint32_t* x, uint32_t* y)
 	{
-		*x = _pext_u32(m, 0x5555555555555555);
-		*y = _pext_u32(m, 0xaaaaaaaaaaaaaaaa);
+		*x = _pext_u32(m, 0x55555555);
+		*y = _pext_u32(m, 0xaaaaaaaa);
 	}
 }
 
