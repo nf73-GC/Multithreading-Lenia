@@ -15,7 +15,7 @@ struct Pixel
     Pixel Sub(Pixel const& other) const;
     Pixel Mul(float value) const;
 
-    static Pixel Interpolate(Pixel const& a, Pixel const& b, float ratio);
+    static Pixel Interpolate(Pixel const& a, Pixel const& b, float ratio = 0.5f);
 };
 
 #endif

@@ -10,6 +10,7 @@
 
 void Grid::Init()
 {
+	pixelsUpscale.resize(GRID_SIZE * 9, Pixel(0, 0, 0));
 	pixels.resize(GRID_SIZE, Pixel(0, 0, 0));
 
 	InitAsNoise();
@@ -38,14 +39,8 @@ void Grid::Init()
 		for (uint32_t y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
 		{
 			m_tasksUpdateCell.push_back(std::move(Task(&Grid::UpdateCellsChunk, this, x, y)));
-		}
-	}
-
-	for (uint32_t x = 0; x < GRID_WIDTH; x += CHUNK_SIZE)
-	{
-		for (uint32_t y = 0; y < GRID_HEIGHT; y += CHUNK_SIZE)
-		{
 			m_tasksUpdatePixel.push_back(std::move(Task(&Grid::UpdatePixelsChunk, this, x, y)));
+			m_tasksUpscalePixel.push_back(std::move(Task(&Grid::UpscalePixelsChunk, this, x, y)));
 		}
 	}
 
@@ -53,6 +48,7 @@ void Grid::Init()
 
 	m_scheduler.SetTasks(&m_tasksUpdateCell, 0);
 	m_scheduler.SetTasks(&m_tasksUpdatePixel, 1);
+	m_scheduler.SetTasks(&m_tasksUpscalePixel, 2);
 }
 
 Pixel Grid::GetColorFromState(float state) const
@@ -258,6 +254,11 @@ std::vector<Pixel> const& Grid::GetPixels() const
 	return pixels;
 }
 
+std::vector<Pixel> const& Grid::GetPixelsUpscale() const
+{
+	return pixelsUpscale;
+}
+
 void Grid::UpdatePixelsChunk(uint32_t chunkX, uint32_t chunkY)
 {
 	uint32_t chunkEndX = chunkX + CHUNK_SIZE;
@@ -268,6 +269,61 @@ void Grid::UpdatePixelsChunk(uint32_t chunkX, uint32_t chunkY)
 		for (uint32_t y = chunkY; y < chunkEndY; ++y)
 		{
 			pixels[y * GRID_WIDTH + x] = GetColorFromState(current_states[Morton::XYToMorton(x, y)]);
+		}
+	}
+}
+
+void Grid::UpscalePixelsChunk(uint32_t chunkX, uint32_t chunkY)
+{
+	uint32_t chunkEndX = chunkX + CHUNK_SIZE;
+	uint32_t chunkEndY = chunkY + CHUNK_SIZE;
+
+	Pixel self;
+
+	uint32_t upscaledGridWidth = GRID_WIDTH * 3;
+
+	for (uint32_t x = chunkX; x < chunkEndX; ++x)
+	{
+		uint32_t xUpscale = x * 3 + 1;
+
+		for (uint32_t y = chunkY; y < chunkEndY; ++y)
+		{
+			uint32_t yUpscale = y * 3 + 1;
+			self = pixels[y * GRID_WIDTH + x];
+
+			for (int i = -1; i <= 1; i++)
+			{
+				for (int j = -1; j <= 1; j++)
+				{
+					if (i == 0 && j == 0)
+					{
+						pixelsUpscale[yUpscale * upscaledGridWidth + xUpscale] = self;
+						continue;
+					}
+					int neighborY = y + i;
+					int neighborX = x + j;
+					if (neighborX == GRID_HEIGHT)
+					{
+						neighborX = 0;
+						neighborY++;
+					}
+					if (neighborX == -1)
+					{
+						neighborX = GRID_HEIGHT - 1;
+					}
+
+					if (neighborY == GRID_WIDTH)
+					{
+						neighborY = 0;
+					}
+					if (neighborY == -1)
+					{
+						neighborY = GRID_WIDTH - 1;
+					}
+
+					pixelsUpscale[(yUpscale + i) * upscaledGridWidth + (xUpscale + j)] = Pixel::Interpolate(self, pixels[neighborY * GRID_WIDTH + neighborX]);
+				}
+			}
 		}
 	}
 }

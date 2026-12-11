@@ -105,11 +105,11 @@ int GameManager::Init()
 		renderer,
 		SDL_PIXELFORMAT_RGB24,
 		SDL_TEXTUREACCESS_STREAMING,
-		GRID_WIDTH,
-		GRID_HEIGHT
+		GRID_WIDTH * 3,
+		GRID_HEIGHT * 3
 	);
 
-	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
 
 	if (texture == NULL) {
 		fprintf(stderr, "SDL_CreateTexture failed: %s\n", SDL_GetError());
@@ -162,8 +162,8 @@ void GameManager::Draw()
 	SDL_UpdateTexture(
 		texture,
 		NULL,
-		GameManager::Get()->grid.GetPixels().data(),
-		(int)(GRID_WIDTH * sizeof(Pixel))
+		GameManager::Get()->grid.GetPixelsUpscale().data(),
+		(int)(GRID_WIDTH * 3 * sizeof(Pixel))
 	);
 
 	SDL_RenderClear(renderer);
