@@ -20,6 +20,11 @@ struct Kernel
 	//[ ][ ][ ]
 
 	static std::vector<std::vector<float>> K;
+
+	static float mu;
+	static float sigma;
+
+	static float inv_2_sigmasigma;
 };
 
 #endif

@@ -1,6 +1,9 @@
 #include "GameManager.h"
 #include <SDL3/SDL_keyboard.h>
 #include <string>
+#include <algorithm>
+
+#include "Grid.h"
 
 GameManager* GameManager::m_inst = nullptr;
 
@@ -8,22 +11,9 @@ GameManager::GameManager()
 {
 	plane = { (WINDOW_WIDTH - WINDOW_HEIGHT) * 0.5f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
 
-	Kernel::influence_range = 8;
-	Kernel::skeleton = { 1.f };
-
-	Kernel::shell = [&](float r) -> float
-		{
-			return std::exp(2.f - (2.f / (4.f * r * (1.f - r))));
-		};
-
-	Kernel::growth = [&](float u) -> float
-		{
-			const float umu = u - MU;
-
-			return -1.f + 2.f * std::exp(-(umu * umu) * INV_TWO_SIGMASIGMA);
-		};
-
-	grid.Init();
+	grid = new Grid();
+	grid->fixed_dt = fixed_dt;
+	grid->Init();
 }
 
 GameManager* GameManager::Get()
@@ -47,6 +37,8 @@ void GameManager::MainLoop()
 	uint64_t current = SDL_GetTicks();
 	uint64_t last = current;
 
+	DisplayData();
+	
 	while (isRunning) {
 		uint64_t start = SDL_GetPerformanceCounter();
 
@@ -145,11 +137,8 @@ void GameManager::HandleEvent(const SDL_Event& event)
 
 	if (event.type == SDL_EVENT_KEY_DOWN)
 	{
-		if (event.key.key == SDLK_F5)
-		{
-			grid.InitAsNoise();
-			return;
-		}
+		if (HandleSimulationParams(event.key.key))
+			DisplayData();
 	}
 }
 
@@ -166,7 +155,7 @@ void GameManager::Update()
 	delay_name -= dt;
 
 	HandleKeyPressed();
-	grid.Update();
+	grid->Update();
 }
 
 void GameManager::Draw()
@@ -174,7 +163,7 @@ void GameManager::Draw()
 	SDL_UpdateTexture(
 		texture,
 		NULL,
-		GameManager::Get()->grid.GetPixels().data(),
+		GameManager::Get()->grid->GetPixels().data(),
 		(int)(GRID_WIDTH * sizeof(Pixel))
 	);
 
@@ -189,6 +178,90 @@ void GameManager::HandleKeyPressed()
 
 	const bool* keystate = SDL_GetKeyboardState(nullptr);
 
+	if (HandleSimulationParams(keystate))
+		DisplayData();
+
+	HandleMovements(keystate);
+}
+
+void GameManager::UnInit()
+{
+	delete grid;
+
+	SDL_DestroyRenderer(renderer);
+	SDL_DestroyWindow(window);
+	SDL_Quit();
+}
+
+bool GameManager::HandleSimulationParams(const bool* keystate)
+{
+	bool changed = true;
+
+	if (keystate[SDL_SCANCODE_T])
+		grid->fixed_dt += dt * 0.1f;
+	else if (keystate[SDL_SCANCODE_Y])
+		grid->fixed_dt -= dt * 0.1f;
+	else if (keystate[SDL_SCANCODE_U])
+		grid->fixed_dt = fixed_dt;
+	else
+		changed = false;
+
+	return changed;
+}
+
+bool GameManager::HandleSimulationParams(SDL_Keycode key)
+{
+	bool changed = true;
+	bool kernel_changed = false;
+
+	if (key == SDLK_F5)
+		grid->InitAsNoise(true);
+	else if (key == SDLK_F6)
+		grid->InitAsNoise(false);
+
+	else if (key == SDLK_O)
+	{
+		Kernel::influence_range = std::clamp(Kernel::influence_range + 1, 1, CHUNK_SIZE);
+		kernel_changed = true;
+	}
+	else if (key == SDLK_P)
+	{
+		Kernel::influence_range = std::clamp(Kernel::influence_range - 1, 1, CHUNK_SIZE);
+		kernel_changed = true;
+	}
+
+	else if (key == SDLK_G)
+	{
+		Kernel::mu += 0.01f;
+		kernel_changed = true;
+	}
+	else if (key == SDLK_H)
+	{
+		Kernel::mu -= 0.01f;
+		kernel_changed = true;
+	}
+
+	else if (key == SDLK_B)
+	{
+		Kernel::sigma = std::clamp(Kernel::sigma + 0.001f, 0.001f, 1.f);
+		kernel_changed = true;
+	}
+	else if (key == SDLK_N)
+	{
+		Kernel::sigma = std::clamp(Kernel::sigma - 0.001f, 0.001f, 1.f);
+		kernel_changed = true;
+	}
+	else
+		changed = false;
+
+	if (kernel_changed)
+		grid->UpdateKernel();
+
+	return changed;
+}
+
+void GameManager::HandleMovements(const bool* keystate)
+{
 	zoom_factor = 0;
 
 	if (keystate[SDL_SCANCODE_W])
@@ -209,7 +282,7 @@ void GameManager::HandleKeyPressed()
 
 	if (keystate[SDL_SCANCODE_LEFT])
 		moveX += 1;
-	
+
 	if (keystate[SDL_SCANCODE_RIGHT])
 		moveX -= 1;
 
@@ -223,9 +296,17 @@ void GameManager::HandleKeyPressed()
 	plane.y += moveY * move_speed * dt;
 }
 
-void GameManager::UnInit()
+void GameManager::DisplayData()
 {
-	SDL_DestroyRenderer(renderer);
-	SDL_DestroyWindow(window);
-	SDL_Quit();
+	system("cls");
+
+	std::string txt =
+		"< Welcome to Lenia Simulation ! >\n"
+		"Noise Generation | [F5] = Perlin | [F6] = Snow\n"
+		"Influence range (More -> less perfs) = " + std::to_string(Kernel::influence_range) + " | [O] = add | [P] = remove\n"
+		"Fixed Deltatime = " + std::to_string(grid->fixed_dt) + " | [T] = add | [Y] = remove | [U] = reset \n"
+		"mu = " + std::to_string(Kernel::mu) + " | [G] = add | [H] = remove\n"
+		"sigma = " + std::to_string(Kernel::sigma) + " | [B] = add | [N] = remove\n";
+
+	std::cout << txt;
 }

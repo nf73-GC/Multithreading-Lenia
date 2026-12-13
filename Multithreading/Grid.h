@@ -21,6 +21,7 @@ public:
 	std::vector<float> neighbors_weights;
 
 	size_t neighbors_per_cell_count = 0;
+	float fixed_dt = 0.f;
 
 public:
 	Grid() = default;
@@ -32,7 +33,9 @@ public:
 	void UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY);
 
 	void Init(); 
-	void InitAsNoise();
+	void InitAsNoise(bool perlin = true);
+
+	void UpdateKernel();
 
 private:
 	std::vector<Pixel> pixels;

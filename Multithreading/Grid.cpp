@@ -5,7 +5,6 @@
 #include "Kernel.h"
 
 #include "Benchmark.h"
-
 #include <algorithm>
 
 void Grid::Init()
@@ -88,7 +87,7 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 			count++;
 		}
 
-		next_states[z] = std::clamp(current_states[z] + FIXED_DT * Kernel::growth(potential_u), 0.f, 1.f);
+		next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::growth(potential_u), 0.f, 1.f);
 	}
 }
 
@@ -182,27 +181,41 @@ void Grid::InitKernel()
 	}
 }
 
-void Grid::InitAsNoise()
+void Grid::InitAsNoise(bool perlin)
 {
-	PerlinNoise::InitTable();
-
 	if(current_states.empty())
 		current_states.resize(GRID_SIZE, 0.f);
 
+	if (perlin)
+		PerlinNoise::InitTable();
+	
 	for (uint32_t y = 0; y < GRID_HEIGHT; ++y)
 	{
 		for (uint32_t x = 0; x < GRID_WIDTH; ++x)
 		{
 			uint32_t z = Morton::XYToMorton(x, y);
-			current_states[z] = PerlinNoise::Generate((float)x, (float)y, 0.002f, 8);
+
+			if (perlin)
+				current_states[z] = PerlinNoise::Generate((float)x, (float)y, 0.002f, 8);
+			else
+				current_states[z] = (float)rand() / (float)RAND_MAX;
 		}
 	}
 
 	next_states = current_states;
 }
 
+void Grid::UpdateKernel()
+{
+	Kernel::inv_2_sigmasigma = 1.f / (2.f * Kernel::sigma * Kernel::sigma);
+	InitKernel();
+	InitNeighborsWeights();
+}
+
 void Grid::InitNeighborsWeights()
 { 
+	neighbors_ids.clear();
+
 	const int R = Kernel::influence_range;
 	const int influence_size = 2 * R + 1;
 	const int half_infl_size = R + 1;

@@ -4,14 +4,16 @@
 #include <SDL3/SDL.h>
 #include <vector>
 
-#include "Grid.h"
 #include "Kernel.h"
 #include <stdint.h>
+#include <string>
+
+struct Grid;
 
 class GameManager
 {
 public:
-	Grid grid;
+	Grid* grid = nullptr;
 	SDL_FRect plane;
 
 public:
@@ -24,6 +26,8 @@ public:
 private:
 	bool isRunning = true;
 	float dt = 0.f;
+	float fixed_dt = 1.f / 10.f;
+
 	SDL_Window* window;
 	SDL_Renderer* renderer;
 	SDL_Texture* texture;
@@ -54,6 +58,13 @@ private:
 	void HandleKeyPressed();
 
 	void UnInit();
+
+	bool HandleSimulationParams(const bool* keystate);
+	bool HandleSimulationParams(SDL_Keycode key);
+
+	void HandleMovements(const bool* keystate);
+
+	void DisplayData();
 };
 
 #endif
