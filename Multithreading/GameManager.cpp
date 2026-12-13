@@ -216,7 +216,7 @@ bool GameManager::HandleSimulationParams(SDL_Keycode key)
 	bool changed = true;
 	bool kernel_changed = false;
 
-	if (key == SDLK_SPACE)
+	if (key == SDLK_RETURN || key == SDLK_RETURN2)
 		isPaused = !isPaused;
 
 	else if (key == SDLK_F5)
@@ -312,7 +312,7 @@ void GameManager::DisplayData()
 
 	std::string txt =
 		"< Welcome to Lenia Simulation ! >\n"
-		"General Controls | [ESCAPE] = Quit | [SPACE] = toggle Pause/Resume\n"
+		"General Controls | [ESCAPE] = Quit | [ENTER] = toggle Pause/Resume\n"
 		"Noise Generation | [F5] = Perlin | [F6] = Snow\n"
 		"Influence range (More -> less perfs) = " + std::to_string(Kernel::influence_range) + " | [O] = add | [P] = remove\n"
 		"Fixed Deltatime = " + std::to_string(grid->fixed_dt) + " | [T] = add | [Y] = remove | [U] = reset \n"
