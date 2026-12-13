@@ -24,6 +24,8 @@ public:
 	void Run();
 
 private:
+	bool isPaused = false;
+
 	bool isRunning = true;
 	float dt = 0.f;
 	float fixed_dt = 1.f / 10.f;
@@ -35,8 +37,7 @@ private:
 
 	static GameManager* m_inst;
 
-	//when zoom in or out, this amount will be added or removed from the rect
-	int size_add = 20;
+	float scale_zoom = 1000.f;
 	float move_speed = 200.f;
 
 	int zoom_factor = 1;

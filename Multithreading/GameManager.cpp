@@ -155,7 +155,9 @@ void GameManager::Update()
 	delay_name -= dt;
 
 	HandleKeyPressed();
-	grid->Update();
+
+	if(!isPaused)
+		grid->Update();
 }
 
 void GameManager::Draw()
@@ -214,7 +216,10 @@ bool GameManager::HandleSimulationParams(SDL_Keycode key)
 	bool changed = true;
 	bool kernel_changed = false;
 
-	if (key == SDLK_F5)
+	if (key == SDLK_SPACE)
+		isPaused = !isPaused;
+
+	else if (key == SDLK_F5)
 		grid->InitAsNoise(true);
 	else if (key == SDLK_F6)
 		grid->InitAsNoise(false);
@@ -271,11 +276,16 @@ void GameManager::HandleMovements(const bool* keystate)
 
 	if (zoom_factor != 0)
 	{
-		plane.w += zoom_factor * size_add;
-		plane.h += zoom_factor * size_add;
+		float zoom_amount = zoom_factor * scale_zoom * dt;
 
-		plane.x -= zoom_factor * size_add * 0.5f;
-		plane.y -= zoom_factor * size_add * 0.5f;
+		plane.w = std::clamp(plane.w + zoom_amount, 100.f, (float)INT_MAX);
+		plane.h = plane.w;
+
+		if (plane.w > 100.f)
+		{
+			plane.x -= zoom_amount * 0.5f;
+			plane.y -= zoom_amount * 0.5f;
+		}
 	}
 
 	moveX = 0, moveY = 0;
@@ -302,6 +312,7 @@ void GameManager::DisplayData()
 
 	std::string txt =
 		"< Welcome to Lenia Simulation ! >\n"
+		"General Controls | [ESCAPE] = Quit | [SPACE] = toggle Pause/Resume\n"
 		"Noise Generation | [F5] = Perlin | [F6] = Snow\n"
 		"Influence range (More -> less perfs) = " + std::to_string(Kernel::influence_range) + " | [O] = add | [P] = remove\n"
 		"Fixed Deltatime = " + std::to_string(grid->fixed_dt) + " | [T] = add | [Y] = remove | [U] = reset \n"
