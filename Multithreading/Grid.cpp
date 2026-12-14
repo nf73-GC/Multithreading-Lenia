@@ -73,6 +73,8 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 	uint64_t zStart = Morton::XYToMorton(chunkX, chunkY);
 	uint64_t zEnd = zStart + m_cellsByChunk;
 
+	lua_State* luaState = Kernel::GetLuaState();
+
 	for (uint64_t z = zStart; z < zEnd; z++)
 	{
 		size_t count = 0;
@@ -87,8 +89,10 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 			count++;
 		}
 
-		next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::Growth(potential_u), 0.f, 1.f);
+		next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::Growth(potential_u, luaState), 0.f, 1.f);
 	}
+
+	Kernel::CloseLuaState(luaState);
 }
 
 void Grid::InitKernel()
@@ -119,6 +123,8 @@ void Grid::InitKernel()
 	float sum = 0;
 	float step = 1.f / (float)ringsCount;
 
+	lua_State* luaState = Kernel::GetLuaState();
+
 	for (size_t y = 0; y < size; ++y)
 	{
 		for (size_t x = 0; x < size; ++x)
@@ -143,12 +149,14 @@ void Grid::InitKernel()
 				Kernel::K[y][x] = 0.f;
 			else
 			{
-				float result = Kernel::Shell(r_in_ring) * Kernel::skeleton[ring_idx];
+				float result = Kernel::Shell(r_in_ring, luaState) * Kernel::skeleton[ring_idx];
 				Kernel::K[y][x] = result;
 				sum += result;
 			}
 		}
 	}
+
+	Kernel::CloseLuaState(luaState);
 
 	//Normalisation
 	if (sum == 0)

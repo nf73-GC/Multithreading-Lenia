@@ -3,6 +3,8 @@
 
 #include <functional>
 #include <vector>
+#include <string>
+#include <mutex>
 
 extern "C" {
 	#include <lua.h>
@@ -31,11 +33,23 @@ struct Kernel
 
 	static lua_State* luaState;
 
-	static const char* growthLua;
-	static const char* shellLua;
+	static const char* baseBodyGrowthLua;
+	static const char* baseBodyShellLua;
 
-	static float Growth(float u);
-	static float Shell(float r);
+	static std::string luaGrowthFuntionDeclaration;
+	static std::string luaShellFuntionDeclaration;
+
+	static const char* luaGrowthFuntionName;
+	static const char* luaShellFuntionName;
+
+	static bool TryOverrideGrowth(const char* functionBody, lua_State* state);
+	static bool TryOverrideShell(const char* functionBody, lua_State* state);
+
+	static float Growth(float u, lua_State* state);
+	static float Shell(float r, lua_State* state);
+
+	static lua_State* GetLuaState();
+	static void CloseLuaState(lua_State* state);
 };
 
 #endif
