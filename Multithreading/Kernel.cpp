@@ -10,13 +10,13 @@ float Kernel::sigma = 0.013f;
 
 float Kernel::inv_2_sigmasigma = 1.f / (2.f * sigma * sigma);
 
-const char* Kernel::baseBodyGrowthLua = R"(
+std::string Kernel::bodyGrowthLua = R"(
 		local inv_2_sigmasigma = 1.0 / (2.0 * sigma * sigma)
 		local umu = u - mu
 		return -1.0 + 2.0 * math.exp(-(umu * umu) * inv_2_sigmasigma)
 )";
 
-const char* Kernel::baseBodyShellLua = R"(
+std::string Kernel::bodyShellLua = R"(
 		return math.exp(2.0 - (2.0 / ( 4.0 * r * (1.0 - r))))
 )";
 
@@ -26,25 +26,41 @@ std::string Kernel::luaShellFuntionDeclaration = "function ShellFunction(r)";
 const char* Kernel::luaGrowthFuntionName = "GrowthFunction";
 const char* Kernel::luaShellFuntionName = "ShellFunction";
 
-bool Kernel::TryOverrideGrowth(const char* functionBody, lua_State* state)
+std::unordered_map<std::thread::id, lua_State*> Kernel::luaStates;
+
+bool Kernel::TryOverrideGrowth(const char* functionBody)
 {
 	std::string function = luaGrowthFuntionDeclaration + std::string(functionBody) + std::string("end");
+	lua_State* state = GetLuaState();
 	if (luaL_dostring(state, function.c_str()) != LUA_OK)
 	{
 		lua_pop(state, 1);
 		return false;
 	}
+
+	for (auto& it : luaStates)
+	{
+		luaL_dostring(it.second, function.c_str());
+	}
+
 	return true;
 }
 
-bool Kernel::TryOverrideShell(const char* functionBody, lua_State* state)
+bool Kernel::TryOverrideShell(const char* functionBody)
 {
 	std::string function = luaShellFuntionDeclaration + std::string(functionBody) + std::string("end");
+	lua_State* state = GetLuaState();
 	if (luaL_dostring(state, function.c_str()) != LUA_OK)
 	{
 		lua_pop(state, 1);
 		return false;
 	}
+
+	for (auto& it : luaStates)
+	{
+		luaL_dostring(it.second, function.c_str());
+	}
+
 	return true;
 }
 
@@ -82,14 +98,32 @@ float Kernel::Shell(float r, lua_State* state)
 
 lua_State* Kernel::GetLuaState()
 {
-	lua_State* state = luaL_newstate();
-	luaL_openlibs(state);
-	TryOverrideGrowth(baseBodyGrowthLua, state);
-	TryOverrideShell(baseBodyShellLua, state);
-	return state;
+	std::thread::id threadId = std::this_thread::get_id();
+	auto it = luaStates.find(threadId);
+	if (it == luaStates.end())
+	{
+		lua_State* state = luaL_newstate();
+		luaL_openlibs(state);
+
+		std::string functionGrowth = luaGrowthFuntionDeclaration + bodyGrowthLua + "end";
+		std::string functionShell = luaShellFuntionDeclaration + bodyShellLua + "end";
+		luaL_dostring(state, functionGrowth.c_str());
+		luaL_dostring(state, functionShell.c_str());
+
+		luaStates[threadId] = state;
+
+		return state;
+	}
+	else
+	{
+		return it->second;
+	}
 }
 
-void Kernel::CloseLuaState(lua_State* state)
+void Kernel::CloseLuaStates()
 {
-	lua_close(state);
+	for (auto& it : luaStates)
+	{
+		lua_close(it.second);
+	}
 }

@@ -18,6 +18,7 @@ public:
 
 public:
 	GameManager();
+	~GameManager();
 
 	static GameManager* Get();
 

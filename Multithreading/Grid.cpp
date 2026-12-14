@@ -91,8 +91,6 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 
 		next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::Growth(potential_u, luaState), 0.f, 1.f);
 	}
-
-	Kernel::CloseLuaState(luaState);
 }
 
 void Grid::InitKernel()
@@ -155,8 +153,6 @@ void Grid::InitKernel()
 			}
 		}
 	}
-
-	Kernel::CloseLuaState(luaState);
 
 	//Normalisation
 	if (sum == 0)

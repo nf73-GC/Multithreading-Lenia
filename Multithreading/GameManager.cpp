@@ -16,6 +16,11 @@ GameManager::GameManager()
 	grid->Init();
 }
 
+GameManager::~GameManager()
+{
+	Kernel::CloseLuaStates();
+}
+
 GameManager* GameManager::Get()
 {
 	if (!m_inst)

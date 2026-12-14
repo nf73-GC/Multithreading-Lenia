@@ -4,7 +4,7 @@
 #include <functional>
 #include <vector>
 #include <string>
-#include <mutex>
+#include <thread>
 
 extern "C" {
 	#include <lua.h>
@@ -31,10 +31,10 @@ struct Kernel
 
 	static float inv_2_sigmasigma;
 
-	static lua_State* luaState;
+	static std::unordered_map<std::thread::id, lua_State*> luaStates;
 
-	static const char* baseBodyGrowthLua;
-	static const char* baseBodyShellLua;
+	static std::string bodyGrowthLua;
+	static std::string bodyShellLua;
 
 	static std::string luaGrowthFuntionDeclaration;
 	static std::string luaShellFuntionDeclaration;
@@ -42,14 +42,14 @@ struct Kernel
 	static const char* luaGrowthFuntionName;
 	static const char* luaShellFuntionName;
 
-	static bool TryOverrideGrowth(const char* functionBody, lua_State* state);
-	static bool TryOverrideShell(const char* functionBody, lua_State* state);
+	static bool TryOverrideGrowth(const char* functionBody);
+	static bool TryOverrideShell(const char* functionBody);
 
 	static float Growth(float u, lua_State* state);
 	static float Shell(float r, lua_State* state);
 
 	static lua_State* GetLuaState();
-	static void CloseLuaState(lua_State* state);
+	static void CloseLuaStates();
 };
 
 #endif
