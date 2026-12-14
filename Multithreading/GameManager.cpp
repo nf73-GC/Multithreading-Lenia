@@ -203,10 +203,11 @@ void GameManager::Update()
 	{
 		bool update = slidertest->Update(mouseX, mouseY);
 
-		std::cout << update << std::endl;
-
 		if (update)
+		{
 			grid->UpdateKernel();
+			DisplayData();
+		}
 	}
 
 

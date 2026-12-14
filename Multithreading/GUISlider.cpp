@@ -89,8 +89,11 @@ bool GUISlider::UpdateData()
 		float result = GetValueFromRatio();
 		float* dat = reinterpret_cast<float*>(data);
 
-		value_changed = true;
-		*dat = result;
+		if ((fabsf(result - *dat)) >= 1e-6f)
+		{
+			value_changed = true;
+			*dat = result;
+		}
 
 		break;
 	}
