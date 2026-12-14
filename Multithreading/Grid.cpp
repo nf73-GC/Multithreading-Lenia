@@ -87,7 +87,7 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 			count++;
 		}
 
-		next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::growth(potential_u), 0.f, 1.f);
+		next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::Growth(potential_u), 0.f, 1.f);
 	}
 }
 
@@ -143,7 +143,7 @@ void Grid::InitKernel()
 				Kernel::K[y][x] = 0.f;
 			else
 			{
-				float result = Kernel::shell(r_in_ring) * Kernel::skeleton[ring_idx];
+				float result = Kernel::Shell(r_in_ring) * Kernel::skeleton[ring_idx];
 				Kernel::K[y][x] = result;
 				sum += result;
 			}

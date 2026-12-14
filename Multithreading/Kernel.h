@@ -4,12 +4,15 @@
 #include <functional>
 #include <vector>
 
+extern "C" {
+	#include <lua.h>
+	#include <lauxlib.h>
+	#include <lualib.h>
+}
+
 struct Kernel
 {
 	static int influence_range;
-
-	static std::function<float(float)> shell;
-	static std::function<float(float)> growth;
 
 	//define .size() rings with float influence around a cell
 	static std::vector<float> skeleton;
@@ -25,6 +28,14 @@ struct Kernel
 	static float sigma;
 
 	static float inv_2_sigmasigma;
+
+	static lua_State* luaState;
+
+	static const char* growthLua;
+	static const char* shellLua;
+
+	static float Growth(float u);
+	static float Shell(float r);
 };
 
 #endif
