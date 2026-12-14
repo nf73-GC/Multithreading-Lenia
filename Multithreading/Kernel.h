@@ -29,8 +29,6 @@ struct Kernel
 	static float mu;
 	static float sigma;
 
-	static float inv_2_sigmasigma;
-
 	static std::unordered_map<std::thread::id, lua_State*> luaStates;
 
 	static std::string bodyGrowthLua;

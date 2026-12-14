@@ -8,8 +8,6 @@ std::vector<float> Kernel::skeleton = { 1.f };
 float Kernel::mu = 0.13f;
 float Kernel::sigma = 0.013f;
 
-float Kernel::inv_2_sigmasigma = 1.f / (2.f * sigma * sigma);
-
 std::string Kernel::bodyGrowthLua = R"(
 		local inv_2_sigmasigma = 1.0 / (2.0 * sigma * sigma)
 		local umu = u - mu
