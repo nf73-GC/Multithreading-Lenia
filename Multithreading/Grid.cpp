@@ -211,7 +211,6 @@ void Grid::InitAsNoise(bool perlin)
 
 void Grid::UpdateKernel()
 {
-	Kernel::inv_2_sigmasigma = 1.f / (2.f * Kernel::sigma * Kernel::sigma);
 	InitKernel();
 	InitNeighborsWeights();
 }
