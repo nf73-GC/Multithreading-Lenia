@@ -1,4 +1,6 @@
 #include "GUIBox.h"
+#include "GUIBox.h"
+#include "GUIBox.h"
 #include "GameManager.h"
 
 GUIBox::GUIBox(SDL_FRect _rect, float border_size, Color _color, Color _frame_color, std::string text) : frame(_rect), color(_color), frame_color(_frame_color)
@@ -14,17 +16,6 @@ GUIBox::GUIBox(SDL_FRect _rect, float border_size, Color _color, Color _frame_co
 	text_pos = { std::roundf(rect.x + rect.w * 0.5f - w * 0.5f), std::roundf(rect.y + rect.h * 0.5f - h * 0.5f) };
 }
 
-bool GUIBox::IsMouseColliding(float x, float y) const
-{
-	if (x < rect.x || x > rect.x + rect.w)
-		return false;
-
-	if (y < rect.y || y > rect.y + rect.h)
-		return false;
-
-	return true;
-}
-
 void GUIBox::Draw(SDL_Renderer* renderer)
 {
 	SDL_SetRenderDrawColor(renderer, frame_color.r, frame_color.g, frame_color.b, frame_color.a);
@@ -36,8 +27,20 @@ void GUIBox::Draw(SDL_Renderer* renderer)
 	TTF_DrawRendererText(ttf, text_pos.x, text_pos.y);
 }
 
-void GUIBox::OnClick()
+void GUIBox::SetText(std::string new_text)
 {
-	if (callback)
-		callback();
-};
+	TTF_SetTextString(ttf, new_text.c_str(), new_text.size());
+
+	int w = 0, h = 0;
+	TTF_GetTextSize(ttf, &w, &h);
+	text_pos = { std::roundf(rect.x + rect.w * 0.5f - w * 0.5f), std::roundf(rect.y + rect.h * 0.5f - h * 0.5f) };
+}
+
+void GUIBox::ChangeFont(TTF_Font* font)
+{
+	TTF_SetTextFont(ttf, font);
+
+	int w = 0, h = 0;
+	TTF_GetTextSize(ttf, &w, &h);
+	text_pos = { std::roundf(rect.x + rect.w * 0.5f - w * 0.5f), std::roundf(rect.y + rect.h * 0.5f - h * 0.5f) };
+}

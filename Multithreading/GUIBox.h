@@ -9,26 +9,21 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 #include <iostream>
-#include <functional>
 
 struct GUIBox
 {
 	SDL_FRect rect;
 	Color color;
-	
+
 	TTF_Text* ttf = nullptr;
-
-	std::function<void(void)> callback = nullptr;
-
 	vec2f text_pos;
 
 	GUIBox(SDL_FRect _rect, float _border_size, Color _color, Color _frame_color, std::string text = "");
 
-	bool IsMouseColliding(float x, float y) const;
 	void Draw(SDL_Renderer* renderer);
-	void OnClick();
-
-private:
+	void SetText(std::string new_text);
+	void ChangeFont(TTF_Font* font);
+protected:
 	SDL_FRect frame;
 	Color frame_color;
 };

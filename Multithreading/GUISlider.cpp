@@ -2,6 +2,7 @@
 #include "GameManager.h"
 
 #include <algorithm>
+#include <iostream>
 
 GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType _type) : frame(_rect), min(_min), max(_max), data(_data), type(_type)
 {
@@ -108,8 +109,6 @@ bool GUISlider::UpdateData()
 	{
 		float result = GetValueFromRatio();
 		float* dat = reinterpret_cast<float*>(data);
-
-		std::cout << (result - *dat) << std::endl;
 
 		if ((fabsf(result - *dat)) >= 1e-6f)
 		{

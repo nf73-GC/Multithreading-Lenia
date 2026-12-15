@@ -13,8 +13,6 @@ GameManager* GameManager::m_inst = nullptr;
 
 GameManager::GameManager()
 {
-	plane = { 0.f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
-
 	game_panel = new GamePanel();
 
 	grid = new Grid();
@@ -25,9 +23,13 @@ GameManager::GameManager()
 		std::cerr << "Error with TTF\n";
 
 	font = TTF_OpenFont("../../../../res/fonts/Espial-Regular15.ttf", 18.f);
+	minifont = TTF_CopyFont(font);
+	TTF_SetFontSize(minifont, 13.f);
 
 	if (!font)
 		std::cerr << "Error with font\n";
+	
+	RecenterPlane();
 }
 
 GameManager::~GameManager()
@@ -55,8 +57,6 @@ void GameManager::MainLoop()
 {
 	uint64_t current = SDL_GetTicks();
 	uint64_t last = current;
-
-	DisplayData();
 
 	while (isRunning) {
 		uint64_t start = SDL_GetPerformanceCounter();
@@ -158,27 +158,45 @@ int GameManager::Init()
 
 void GameManager::HandleEvent(const SDL_Event& event)
 {
-	if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_ESCAPE))
-		exit(0);
+	if (event.type == SDL_EVENT_QUIT)
+	{
+		isRunning = false;
+		return;
+	}
 	
 	SDL_GetMouseState(&mouseX, &mouseY);
 
 	if (event.type == SDL_EVENT_KEY_DOWN)
 	{
-		if (HandleSimulationParams(event.key.key))
-			DisplayData();
-
-		if (event.key.key == SDLK_M)
+		if (event.key.key == SDLK_R)
 		{
-			SDL_RenderDebugText(renderer, 0, 0, "Yo la team :3");
+			if(game_panel->edit_scripted_type == SCRIPT_NONE)
+				RecenterPlane();
 		}
 	}
 
 	if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+	{
+		game_panel->StopWriting();
 		mouse_pressed = true;
+	}
 
 	if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
 		mouse_pressed = false;
+
+	if (event.type == SDL_EVENT_MOUSE_WHEEL)
+	{
+		float zoom_amount = event.wheel.y * scale_zoom;
+
+		plane.w = std::clamp(plane.w + zoom_amount, 100.f, (float)INT_MAX);
+		plane.h = plane.w;
+
+		if (plane.w > 100.f)
+		{
+			plane.x -= zoom_amount * 0.5f;
+			plane.y -= zoom_amount * 0.5f;
+		}
+	}
 
 	game_panel->Update(mouseX, mouseY, event);
 }
@@ -195,7 +213,8 @@ void GameManager::Update()
 
 	delay_name -= dt;
 
-	HandleKeyPressed();
+	if(game_panel->edit_scripted_type == SCRIPT_NONE)
+		HandleKeyPressed();
 
 	game_panel->Update(mouseX, mouseY);
 
@@ -219,9 +238,6 @@ void GameManager::Draw()
 
 	game_panel->Draw(renderer);
 
-	//static TTF_Text* t = TTF_CreateText(text_engine, font, "Bonjour", 7);
-	//TTF_DrawRendererText(t, 0, 0);
-
 	SDL_RenderPresent(renderer);
 }
 
@@ -230,9 +246,6 @@ void GameManager::HandleKeyPressed()
 	SDL_PumpEvents(); 
 
 	const bool* keystate = SDL_GetKeyboardState(nullptr);
-
-	if (HandleSimulationParams(keystate))
-		DisplayData();
 
 	HandleMovements(keystate);
 }
@@ -254,131 +267,29 @@ void GameManager::UnInit()
 	SDL_Quit();
 }
 
-bool GameManager::HandleSimulationParams(const bool* keystate)
-{
-	bool changed = true;
-
-	if (keystate[SDL_SCANCODE_T])
-		grid->fixed_dt += dt * 0.1f;
-	else if (keystate[SDL_SCANCODE_Y])
-		grid->fixed_dt -= dt * 0.1f;
-	else if (keystate[SDL_SCANCODE_U])
-		grid->fixed_dt = fixed_dt;
-	else
-		changed = false;
-
-	return changed;
-}
-
-bool GameManager::HandleSimulationParams(SDL_Keycode key)
-{
-	bool changed = true;
-	bool kernelChangedNeighbor = false;
-	bool kernelChangedGrowth = false;
-
-	if (key == SDLK_RETURN || key == SDLK_RETURN2)
-		isPaused = !isPaused;
-
-	else if (key == SDLK_F5)
-		grid->InitAsNoise(true);
-	else if (key == SDLK_F6)
-		grid->InitAsNoise(false);
-
-	else if (key == SDLK_O)
-	{
-		Kernel::influence_range = std::clamp(Kernel::influence_range + 1, 1, CHUNK_SIZE);
-		kernelChangedNeighbor = true;
-	}
-	else if (key == SDLK_P)
-	{
-		Kernel::influence_range = std::clamp(Kernel::influence_range - 1, 1, CHUNK_SIZE);
-		kernelChangedNeighbor = true;
-	}
-
-	else if (key == SDLK_G)
-	{
-		Kernel::mu += 0.01f;
-		kernelChangedGrowth = true;
-	}
-	else if (key == SDLK_H)
-	{
-		Kernel::mu -= 0.01f;
-		kernelChangedGrowth = true;
-	}
-
-	else if (key == SDLK_B)
-	{
-		Kernel::sigma = std::clamp(Kernel::sigma + 0.001f, 0.001f, 1.f);
-		kernelChangedGrowth = true;
-	}
-	else if (key == SDLK_N)
-	{
-		Kernel::sigma = std::clamp(Kernel::sigma - 0.001f, 0.001f, 1.f);
-		kernelChangedGrowth = true;
-	}
-	else
-		changed = false;
-
-	grid->UpdateKernel(kernelChangedNeighbor, kernelChangedGrowth);
-
-	return changed;
-}
-
 void GameManager::HandleMovements(const bool* keystate)
 {
-	zoom_factor = 0;
-
-	if (keystate[SDL_SCANCODE_W])
-		zoom_factor = 1;
-	else if (keystate[SDL_SCANCODE_S])
-		zoom_factor = -1;
-
-	if (zoom_factor != 0)
-	{
-		float zoom_amount = zoom_factor * scale_zoom * dt;
-
-		plane.w = std::clamp(plane.w + zoom_amount, 100.f, (float)INT_MAX);
-		plane.h = plane.w;
-
-		if (plane.w > 100.f)
-		{
-			plane.x -= zoom_amount * 0.5f;
-			plane.y -= zoom_amount * 0.5f;
-		}
-	}
-
 	moveX = 0, moveY = 0;
 
-	if (keystate[SDL_SCANCODE_LEFT])
+	if (keystate[SDL_SCANCODE_LEFT] || keystate[SDL_SCANCODE_A])
 		moveX += 1;
 
-	if (keystate[SDL_SCANCODE_RIGHT])
+	if (keystate[SDL_SCANCODE_RIGHT] || keystate[SDL_SCANCODE_D])
 		moveX -= 1;
 
-	if (keystate[SDL_SCANCODE_UP])
+	if (keystate[SDL_SCANCODE_UP] || keystate[SDL_SCANCODE_W])
 		moveY += 1;
 
-	if (keystate[SDL_SCANCODE_DOWN])
+	if (keystate[SDL_SCANCODE_DOWN] || keystate[SDL_SCANCODE_S])
 		moveY -= 1;
 
 	plane.x += moveX * move_speed * dt;
 	plane.y += moveY * move_speed * dt;
 }
 
-void GameManager::DisplayData()
+void GameManager::RecenterPlane()
 {
-	std::cout << "\033[2J\033[H";
-
-	std::string txt =
-		"< Welcome to Lenia Simulation ! >\n"
-		"General Controls | [ESCAPE] = Quit | [ENTER] = toggle Pause/Resume\n"
-		"Noise Generation | [F5] = Perlin | [F6] = Snow\n"
-		"Influence range (More -> less perfs) = " + std::to_string(Kernel::influence_range) + " | [O] = add | [P] = remove\n"
-		"Fixed Deltatime = " + std::to_string(grid->fixed_dt) + " | [T] = add | [Y] = remove | [U] = reset \n"
-		"mu = " + std::to_string(Kernel::mu) + " | [G] = add | [H] = remove\n"
-		"sigma = " + std::to_string(Kernel::sigma) + " | [B] = add | [N] = remove\n";
-
-	std::cout << txt;
+	plane = { 0.f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
 }
 
 SDL_Window* GameManager::GetWindow()

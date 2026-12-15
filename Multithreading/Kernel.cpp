@@ -9,15 +9,13 @@ std::vector<float> Kernel::skeleton = { 1.f };
 float Kernel::mu = 0.13f;
 float Kernel::sigma = 0.013f;
 
-std::string Kernel::bodyGrowthLua = R"(
-		local inv_2_sigmasigma = 1.0 / (2.0 * sigma * sigma)
-		local umu = u - mu
-		return -1.0 + 2.0 * math.exp(-(umu * umu) * inv_2_sigmasigma)
-)";
+std::string Kernel::bodyGrowthLua = 
+		"local inv_2_sigmasigma = 1.0 / (2.0 * sigma * sigma)\n"
+		"local umu = u - mu\n"
+		"return -1.0 + 2.0 * math.exp(-(umu * umu) * inv_2_sigmasigma)";
 
-std::string Kernel::bodyShellLua = R"(
-		return math.exp(2.0 - (2.0 / ( 4.0 * r * (1.0 - r))))
-)";
+std::string Kernel::bodyShellLua =
+		"return math.exp(2.0 - (2.0 / (4.0 * r * (1.0 - r))))";
 
 std::string Kernel::luaGrowthFuntionDeclaration = "function GrowthFunction(u, mu, sigma)";
 std::string Kernel::luaShellFuntionDeclaration = "function ShellFunction(r)";

@@ -14,6 +14,7 @@
 
 struct GUISlider;
 struct GUIBox;
+struct GUIButton;
 
 enum TextesID
 {
@@ -27,8 +28,26 @@ enum TextesID
 	TXT_BRUSH_INTENSITY
 };
 
+enum BoxesID
+{
+	BOX_CONFIG_PANEL,
+	BOX_PAINT_MODE,
+	BOX_SHELL,
+	BOX_GROWTH
+};
+
+enum CurrentEditedScript
+{
+	SCRIPT_NONE,
+	SCRIPT_SHELL,
+	SCRIPT_GROWTH
+};
+
 class GamePanel
 {
+public:
+	CurrentEditedScript edit_scripted_type = SCRIPT_NONE;
+
 public:
 	GamePanel() = default;
 
@@ -40,15 +59,32 @@ public:
 	void Draw(SDL_Renderer* renderer);
 
 	void UpdateTextes();
+	void StopWriting();
 
 private:
 	std::unordered_map<TextesID, std::pair<TTF_Text*, vec2f>> textes;
 	std::vector<std::pair<SDL_FRect, Color>> rects;
 	std::vector<GUISlider*> sliders;
-	std::vector<GUIBox*> boxes;
+	std::vector<GUIButton*> buttons;
+	std::unordered_map<BoxesID, GUIBox*> boxes;
 
-	void InitButtons(float panel_length);
-	void InitSliders(float panel_length);
+	GUIButton* gui_shell = nullptr;
+	std::string script_shell = "";
+
+	GUIButton* gui_growth = nullptr;
+	std::string script_growth = "";
+
+	GUIButton* input_gui = nullptr;
+	std::string* input_string = nullptr;
+	size_t cursor_index = 0;
+
+	void InitTop(float panel_length);
+	void InitBottom(float panel_length);
+	void InitMiddle(float panel_length);
+
+	void StartWriting(CurrentEditedScript script);
+
+	void DrawCursor(SDL_Renderer* renderer);
 };
 
 #endif
