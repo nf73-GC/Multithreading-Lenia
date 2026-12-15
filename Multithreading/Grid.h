@@ -7,6 +7,7 @@
 #include "defines.h"
 #include "Pixel.h"
 #include "TaskScheduler.h"
+#include "GrowthTable.h"
 
 //SOA Grid for Cells
 struct Grid
@@ -47,6 +48,8 @@ private:
 
 	std::vector<Task> m_tasksUpdateCell;
 	std::vector<Task> m_tasksUpdatePixel;
+
+	GrowthTable tableGrowth;
 
 	uint64_t m_cellsByChunk;
 

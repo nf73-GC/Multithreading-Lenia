@@ -45,6 +45,8 @@ void Grid::Init()
 
 	m_scheduler.SetTasks(&m_tasksUpdateCell, 0);
 	m_scheduler.SetTasks(&m_tasksUpdatePixel, 1);
+
+	tableGrowth.UpdateValues();
 }
 
 Pixel Grid::GetColorFromState(float state) const
@@ -89,7 +91,8 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 			count++;
 		}
 
-		next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::Growth(potential_u, luaState), 0.f, 1.f);
+		// next_states[z] = std::clamp(current_states[z] + fixed_dt * Kernel::Growth(potential_u, luaState), 0.f, 1.f);
+		next_states[z] = std::clamp(current_states[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
 	}
 }
 
