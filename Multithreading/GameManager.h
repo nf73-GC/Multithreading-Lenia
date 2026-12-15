@@ -86,7 +86,7 @@ private:
 	bool HandleSimulationParams(const bool* keystate);
 	bool HandleSimulationParams(SDL_Keycode key);
 
-	void DrawAt(float mouseX, float mouseY);
+	void DrawBrush();
 
 	void HandleMovements(const bool* keystate);
 };

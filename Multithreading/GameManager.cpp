@@ -282,6 +282,9 @@ bool GameManager::HandleSimulationParams(SDL_Keycode key)
 	if (key == SDLK_RETURN || key == SDLK_RETURN2)
 		isPaused = !isPaused;
 
+	else if (key == SDLK_W)
+		DrawBrush();
+
 	else if (key == SDLK_F5)
 		grid->InitAsNoise(true);
 	else if (key == SDLK_F6)
@@ -327,10 +330,29 @@ bool GameManager::HandleSimulationParams(SDL_Keycode key)
 	return changed;
 }
 
-void GameManager::DrawAt(float mouseX, float mouseY)
+void GameManager::DrawBrush()
 {
-	plane; // SDL_FRect;
-	window; //SDL_Window* 
+	if (SDL_GetMouseFocus() != window)
+		return;
+
+	if (mouseX < 0.f || mouseY < 0.f || mouseX > static_cast<float>(WINDOW_HEIGHT) || mouseY > static_cast<float>(WINDOW_HEIGHT))
+		return;
+
+	float localX = mouseX - plane.x;
+	float localY = mouseY - plane.y;
+
+	if (localX < 0.0f || localY < 0.0f || localX >= plane.w || localY >= plane.h)
+		return;
+
+	uint16_t x = static_cast<uint16_t>((localX / plane.w) * GRID_WIDTH);
+	uint16_t y = static_cast<uint16_t>((localY / plane.h) * GRID_HEIGHT);
+
+	if (x >= GRID_WIDTH)
+		x = GRID_WIDTH - 1;
+	if (y >= GRID_HEIGHT) 
+		y = GRID_HEIGHT - 1;
+
+	grid->SetDrawValues(x, y);
 }
 
 void GameManager::HandleMovements(const bool* keystate)

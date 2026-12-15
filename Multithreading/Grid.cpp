@@ -12,7 +12,7 @@ void Grid::Init()
 	isPainting = true;
 	hasPainted = false;
 	brushIntensity = 1.f;
-	brushSize = 5.f;
+	brushSize = 50.f;
 
 	pixels.resize(GRID_SIZE, Pixel(0));
 	draw_values.resize(GRID_SIZE, 0.f);
@@ -80,22 +80,43 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 {
 	uint64_t zStart = Morton::XYToMorton(chunkX, chunkY);
 	uint64_t zEnd = zStart + m_cellsByChunk;
-
-	for (uint64_t z = zStart; z < zEnd; z++)
+	if (hasPainted)
 	{
-		size_t count = 0;
-		float potential_u = 0.f;
-
-		uint64_t begin_offset = z * neighbors_per_cell_count;
-		uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
-
-		for (uint64_t i = begin_offset; i < end_offset; ++i)
+		for (uint64_t z = zStart; z < zEnd; z++)
 		{
-			potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
-			count++;
-		}
+			size_t count = 0;
+			float potential_u = 0.f;
 
-		next_states[z] = std::clamp(current_states[z] + draw_values[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
+			uint64_t begin_offset = z * neighbors_per_cell_count;
+			uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
+
+			for (uint64_t i = begin_offset; i < end_offset; ++i)
+			{
+				potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
+				count++;
+			}
+
+			next_states[z] = std::clamp(current_states[z] + draw_values[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
+		}
+	}
+	else
+	{
+		for (uint64_t z = zStart; z < zEnd; z++)
+		{
+			size_t count = 0;
+			float potential_u = 0.f;
+
+			uint64_t begin_offset = z * neighbors_per_cell_count;
+			uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
+
+			for (uint64_t i = begin_offset; i < end_offset; ++i)
+			{
+				potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
+				count++;
+			}
+
+			next_states[z] = std::clamp(current_states[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
+		}
 	}
 }
 
@@ -217,28 +238,26 @@ void Grid::InitAsNoise(bool perlin)
 void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
 {
 	hasPainted = true;
-	int size = 2 * brushSize + 1;
-	int sizeXEnd = _x + brushSize + 1;
-	int sizeYEnd = _y + brushSize + 1;
 
-	float brushValue;
-	isPainting ? brushValue = brushIntensity : brushValue = -brushIntensity;
+	float brushValue = isPainting ? brushIntensity : -brushIntensity;
+	int radius = brushSize;
+	int radiusSq = radius * radius;
 
-	for (uint16_t y = _y - brushSize; y < sizeYEnd; ++y)
+	int cx = _x;
+	int cy = _y;
+
+	for (int dy = -radius; dy <= radius; ++dy)
 	{
-		for (uint16_t x = _x - brushSize; x < sizeXEnd; ++x)
+		for (int dx = -radius; dx <= radius; ++dx)
 		{
-			float dx = (float)x - _x;
-			float dy = (float)y - _y;
+			if (dx * dx + dy * dy > radiusSq)
+				continue;
 
-			float dist = sqrtf(dx * dx + dy * dy);
-			float r = dist / (float)size;
+			int x = WrapCoord(cx + dx, GRID_WIDTH);
+			int y = WrapCoord(cy + dy, GRID_HEIGHT);
 
-			if (r <= 1.f)
-			{
-				uint32_t morton = Morton::XYToMorton(WrapCoord(x,GRID_WIDTH), WrapCoord(y, GRID_HEIGHT));
-				draw_values[morton] = brushValue;
-			}
+			uint32_t morton = Morton::XYToMorton(x, y);
+			draw_values[morton] = brushValue;
 		}
 	}
 }
