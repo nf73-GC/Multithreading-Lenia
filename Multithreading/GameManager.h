@@ -12,6 +12,8 @@
 
 #include "GUIBox.h"
 
+class GamePanel;
+
 struct GUISlider;
 
 struct Grid;
@@ -22,13 +24,16 @@ public:
 	Grid* grid = nullptr;
 	SDL_FRect plane;
 	float mouseX = 0, mouseY = 0;
+	bool mouse_pressed = false;
 
 	TTF_TextEngine* text_engine = nullptr;
 	TTF_Font* font = nullptr;
 
-	SDL_Texture* circle_tex;
+	SDL_Texture* circle_tex = nullptr;
 
-	GUISlider* slidertest;
+	GUISlider* slidertest = nullptr;
+
+	GamePanel* game_panel = nullptr;
 
 public:
 	GameManager();
@@ -36,6 +41,7 @@ public:
 	static GameManager* Get();
 
 	void Run();
+	void DisplayData();
 
 private:
 	bool isPaused = false;
@@ -43,7 +49,6 @@ private:
 	bool isRunning = true;
 	float dt = 0.f;
 	float fixed_dt = 1.f / 10.f;
-	bool mouse_pressed = false;
 
 	SDL_Window* window;
 	SDL_Renderer* renderer;
@@ -81,8 +86,6 @@ private:
 	bool HandleSimulationParams(SDL_Keycode key);
 
 	void HandleMovements(const bool* keystate);
-
-	void DisplayData();
 };
 
 #endif

@@ -7,13 +7,15 @@
 
 #include "Grid.h"
 
-#include "GUISlider.h"
+#include "GamePanel.h"
 
 GameManager* GameManager::m_inst = nullptr;
 
 GameManager::GameManager()
 {
-	plane = { (WINDOW_WIDTH - WINDOW_HEIGHT) * 0.5f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
+	plane = { 0.f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
+
+	game_panel = new GamePanel();
 
 	grid = new Grid();
 	grid->fixed_dt = fixed_dt;
@@ -144,9 +146,7 @@ int GameManager::Init()
 
 	text_engine = TTF_CreateRendererTextEngine(renderer);
 
-	slidertest = new GUISlider({ 400, 400, 150, 15 }, 5.f, 0.01f, 0.25f, &Kernel::mu, DataType::FLOAT);
-
-	//gui_boxes.push_back(GUIBox({0, 0, 200, 200}, Color(255, 0, 0), true));
+	game_panel->Init();
 
 	return 0;
 }
@@ -199,17 +199,7 @@ void GameManager::Update()
 
 	HandleKeyPressed();
 
-	if (mouse_pressed)
-	{
-		bool update = slidertest->Update(mouseX, mouseY);
-
-		if (update)
-		{
-			grid->UpdateKernel();
-			DisplayData();
-		}
-	}
-
+	game_panel->Update(mouseX, mouseY);
 
 	if(!isPaused)
 		grid->Update();
@@ -229,12 +219,7 @@ void GameManager::Draw()
 
 	SDL_RenderTexture(renderer, texture, NULL, &plane);
 
-	for (size_t i = 0; i < gui_boxes.size(); ++i)
-	{
-		gui_boxes[i].Draw(renderer);
-	}
-
-	slidertest->Draw(renderer);
+	game_panel->Draw(renderer);
 
 	//static TTF_Text* t = TTF_CreateText(text_engine, font, "Bonjour", 7);
 	//TTF_DrawRendererText(t, 0, 0);
@@ -256,6 +241,10 @@ void GameManager::HandleKeyPressed()
 
 void GameManager::UnInit()
 {
+	game_panel->UnInit();
+
+	delete game_panel;
+
 	delete grid;
 
 	SDL_DestroyRenderer(renderer);

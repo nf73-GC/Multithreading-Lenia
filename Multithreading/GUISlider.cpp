@@ -3,9 +3,16 @@
 
 #include <algorithm>
 
-GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType type) : frame(_rect), min(_min), max(_max), data(_data)
+GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType _type) : frame(_rect), min(_min), max(_max), data(_data), type(_type)
 {
-	ratio = (*reinterpret_cast<float*>(data) - _min) / (_max - _min);
+	if (type == INT)
+	{
+		ratio = ((float)*reinterpret_cast<int*>(data) - _min) / (_max - _min);
+	}
+	else if (type == FLOAT)
+	{
+		ratio = (*reinterpret_cast<float*>(data) - _min) / (_max - _min);
+	}
 
 	rect = { frame.x + border_size * 0.5f , frame.y + border_size * 0.5f, frame.w - border_size, frame.h - border_size };
 
@@ -20,13 +27,23 @@ GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max,
 
 bool GUISlider::Update(float mouseX, float mouseY)
 {
-	if (!IsCollidingMouse(mouseX, mouseY))
+	if (!IsCollidingMouse(mouseX, mouseY) || GameManager::Get()->mouse_pressed == false)
+	{
+		if (update == true)
+		{
+			update = false;
+			return UpdateData();
+		}
+
 		return false;
+	}
+
+	update = true;
 
 	UpdateRatio(mouseX);
 	UpdatePosition();
 
-	return UpdateData();
+	return false;
 }
 
 void GUISlider::Draw(SDL_Renderer* renderer)
@@ -70,9 +87,7 @@ bool GUISlider::UpdateData()
 {
 	bool value_changed = false;
 
-	switch (type)
-	{
-	case INT:
+	if (type == INT)
 	{
 		int result = GetValueFromRatio();
 		int* dat = reinterpret_cast<int*>(data);
@@ -82,23 +97,19 @@ bool GUISlider::UpdateData()
 			value_changed = true;
 			*dat = result;
 		}
-		break;
 	}
-	case FLOAT:
+	else if (type == FLOAT)
 	{
 		float result = GetValueFromRatio();
 		float* dat = reinterpret_cast<float*>(data);
+
+		std::cout << (result - *dat) << std::endl;
 
 		if ((fabsf(result - *dat)) >= 1e-6f)
 		{
 			value_changed = true;
 			*dat = result;
 		}
-
-		break;
-	}
-	default:
-		break;
 	}
 
 	return value_changed;
