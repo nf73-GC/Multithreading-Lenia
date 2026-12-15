@@ -24,7 +24,7 @@ GameManager::GameManager()
 	if (!TTF_Init())
 		std::cerr << "Error with TTF\n";
 
-	font = TTF_OpenFont("../../../../res/fonts/ARIAL.TTF", 24.f);
+	font = TTF_OpenFont("../../../../res/fonts/ARIAL.TTF", 20.f);
 
 	if (!font)
 		std::cerr << "Error with font\n";

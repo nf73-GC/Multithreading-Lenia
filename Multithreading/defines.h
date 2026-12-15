@@ -1,6 +1,8 @@
 #ifndef DEFINES_H
 #define DEFINES_H
 
+#include <stdint.h>
+
 //The simulation speed (Update(FIXED_DT) will be called at every X seconds)
 constexpr float TARGET_FRAME_RATE = 1.f / 480.f;
 
