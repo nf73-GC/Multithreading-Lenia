@@ -29,7 +29,7 @@ struct Kernel
 	static float mu;
 	static float sigma;
 
-	static std::unordered_map<std::thread::id, lua_State*> luaStates;
+	static lua_State* luaState;
 
 	static std::string bodyGrowthLua;
 	static std::string bodyShellLua;
@@ -40,14 +40,14 @@ struct Kernel
 	static const char* luaGrowthFuntionName;
 	static const char* luaShellFuntionName;
 
-	static bool TryOverrideGrowth(const char* functionBody);
-	static bool TryOverrideShell(const char* functionBody);
+	static bool TryOverrideGrowth(std::string functionBody);
+	static bool TryOverrideShell(std::string functionBody);
 
-	static float Growth(float u, lua_State* state);
-	static float Shell(float r, lua_State* state);
+	static float Growth(float u);
+	static float Shell(float r);
 
-	static lua_State* GetLuaState();
-	static void CloseLuaStates();
+	static void InitLuaState();
+	static void CloseLuaState();
 };
 
 #endif

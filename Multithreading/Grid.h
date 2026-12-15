@@ -36,7 +36,7 @@ public:
 	void Init(); 
 	void InitAsNoise(bool perlin = true);
 
-	void UpdateKernel();
+	void UpdateKernel(bool neighbor, bool growth);
 
 private:
 	std::vector<Pixel> pixels;

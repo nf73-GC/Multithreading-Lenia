@@ -1,4 +1,5 @@
 #include "Kernel.h"
+#include <iostream>
 
 std::vector<std::vector<float>> Kernel::K = {};
 
@@ -24,104 +25,163 @@ std::string Kernel::luaShellFuntionDeclaration = "function ShellFunction(r)";
 const char* Kernel::luaGrowthFuntionName = "GrowthFunction";
 const char* Kernel::luaShellFuntionName = "ShellFunction";
 
-std::unordered_map<std::thread::id, lua_State*> Kernel::luaStates;
+lua_State* Kernel::luaState = nullptr;
 
-bool Kernel::TryOverrideGrowth(const char* functionBody)
+bool Kernel::TryOverrideGrowth(std::string functionBody)
 {
-	std::string function = luaGrowthFuntionDeclaration + std::string(functionBody) + std::string("end");
-	lua_State* state = GetLuaState();
-	if (luaL_dostring(state, function.c_str()) != LUA_OK)
+	std::string function = luaGrowthFuntionDeclaration + functionBody + std::string("end");
+	if (luaL_dostring(luaState, function.c_str()) != LUA_OK)
 	{
-		lua_pop(state, 1);
+		lua_pop(luaState, 1);
 		return false;
 	}
 
-	for (auto& it : luaStates)
+	int top = lua_gettop(luaState);
+
+	lua_getglobal(luaState, luaGrowthFuntionName);
+	lua_pushnumber(luaState, 0.5f);
+	lua_pushnumber(luaState, mu);
+	lua_pushnumber(luaState, sigma);
+
+	const int arguments_count = 3;
+	const int returnvalues_count = 1;
+
+	if (lua_pcall(luaState, arguments_count, returnvalues_count, 0) != LUA_OK)
 	{
-		luaL_dostring(it.second, function.c_str());
+		std::cerr << lua_tostring(luaState, -1) << std::endl;
+		lua_pop(luaState, 1);
+		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("end");
+		luaL_dostring(luaState, function.c_str());
+		return false;
 	}
+
+	int numReturn = lua_gettop(luaState) - top;
+	if (numReturn != 1)
+	{
+		std::cerr << "GrowthFunction should only return 1 number value, currenly returning " << numReturn << " values" << std::endl;
+		lua_pop(luaState, numReturn);
+		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("end");
+		luaL_dostring(luaState, function.c_str());
+		return false;
+	}
+
+	if (!lua_isnumber(luaState, -1))
+	{
+		std::cerr << "ShellFunction should only return 1 number value" << std::endl;
+		lua_pop(luaState, numReturn);
+		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("end");
+		luaL_dostring(luaState, function.c_str());
+		return false;
+	}
+
+	bodyGrowthLua = functionBody;
 
 	return true;
 }
 
-bool Kernel::TryOverrideShell(const char* functionBody)
+bool Kernel::TryOverrideShell(std::string functionBody)
 {
-	std::string function = luaShellFuntionDeclaration + std::string(functionBody) + std::string("end");
-	lua_State* state = GetLuaState();
-	if (luaL_dostring(state, function.c_str()) != LUA_OK)
+	std::string function = luaShellFuntionDeclaration + functionBody + std::string("end");
+	if (luaL_dostring(luaState, function.c_str()) != LUA_OK)
 	{
-		lua_pop(state, 1);
+		lua_pop(luaState, 1);
 		return false;
 	}
 
-	for (auto& it : luaStates)
+	int top = lua_gettop(luaState);
+
+	lua_getglobal(luaState, luaShellFuntionName);
+	lua_pushnumber(luaState, 0.5f);
+
+	const int arguments_count = 1;
+	const int returnvalues_count = 1;
+
+	if (lua_pcall(luaState, arguments_count, returnvalues_count, 0) != LUA_OK)
 	{
-		luaL_dostring(it.second, function.c_str());
+		std::cerr << lua_tostring(luaState, -1) << std::endl;
+		lua_pop(luaState, 1);
+		function = luaShellFuntionDeclaration + bodyShellLua + std::string("end");
+		luaL_dostring(luaState, function.c_str());
+		return false;
 	}
 
+	int numReturn = lua_gettop(luaState) - top;
+	if (numReturn != 1)
+	{
+		std::cerr << "ShellFunction should only return 1 number value, currenly returning " << numReturn << " values" << std::endl;
+		lua_pop(luaState, numReturn);
+		function = luaShellFuntionDeclaration + bodyShellLua + std::string("end");
+		luaL_dostring(luaState, function.c_str());
+		return false;
+	}
+
+	if (!lua_isnumber(luaState, -1))
+	{
+		std::cerr << "ShellFunction should only return 1 number value" << std::endl;
+		lua_pop(luaState, numReturn);
+		function = luaShellFuntionDeclaration + bodyShellLua + std::string("end");
+		luaL_dostring(luaState, function.c_str());
+		return false;
+	}
+
+	bodyShellLua = functionBody;
 	return true;
 }
 
-float Kernel::Growth(float u, lua_State* state)
+float Kernel::Growth(float u)
 {
 	const int arguments_count = 3;
 	const int returnvalues_count = 1;
 
-	lua_getglobal(state, luaGrowthFuntionName);
-	lua_pushnumber(state, u);
-	lua_pushnumber(state, mu);
-	lua_pushnumber(state, sigma);
+	lua_getglobal(luaState, luaGrowthFuntionName);
+	lua_pushnumber(luaState, u);
+	lua_pushnumber(luaState, mu);
+	lua_pushnumber(luaState, sigma);
 
-	lua_pcall(state, arguments_count, returnvalues_count, 0);
-	lua_Number result = lua_tonumber(state, -1);
-	lua_pop(state, 1);
+	if (lua_pcall(luaState, arguments_count, returnvalues_count, 0) != LUA_OK)
+	{
+		std::cerr << "Growth couldn't be evaluated with args u = " << u << ", mu = " << mu << ", sigma = " << sigma << std::endl;
+		return 0.f;
+	}
+
+	lua_Number result = lua_tonumber(luaState, -1);
+	lua_pop(luaState, 1);
 
 	return static_cast<float>(result);
 }
 
-float Kernel::Shell(float r, lua_State* state)
+float Kernel::Shell(float r)
 {
 	const int arguments_count = 1;
 	const int returnvalues_count = 1;
 
-	lua_getglobal(state, luaShellFuntionName);
-	lua_pushnumber(state, r);
+	lua_getglobal(luaState, luaShellFuntionName);
+	lua_pushnumber(luaState, r);
 
-	lua_pcall(state, arguments_count, returnvalues_count, 0);
-	lua_Number result = lua_tonumber(state, -1);
-	lua_pop(state, 1);
+	if (lua_pcall(luaState, arguments_count, returnvalues_count, 0) != LUA_OK)
+	{
+		std::cerr << "Shell couldn't be evaluated with args r = " << r << std::endl;
+		return 0.f;
+	}
+
+	lua_Number result = lua_tonumber(luaState, -1);
+	lua_pop(luaState, 1);
 
 	return static_cast<float>(result);
 }
 
-lua_State* Kernel::GetLuaState()
+void Kernel::InitLuaState()
 {
-	std::thread::id threadId = std::this_thread::get_id();
-	auto it = luaStates.find(threadId);
-	if (it == luaStates.end())
-	{
-		lua_State* state = luaL_newstate();
-		luaL_openlibs(state);
+	if (luaState != nullptr)
+		return;
 
-		std::string functionGrowth = luaGrowthFuntionDeclaration + bodyGrowthLua + "end";
-		std::string functionShell = luaShellFuntionDeclaration + bodyShellLua + "end";
-		luaL_dostring(state, functionGrowth.c_str());
-		luaL_dostring(state, functionShell.c_str());
-
-		luaStates[threadId] = state;
-
-		return state;
-	}
-	else
-	{
-		return it->second;
-	}
+	luaState = luaL_newstate();
+	luaL_openlibs(luaState);
+	TryOverrideGrowth(bodyGrowthLua);
+	TryOverrideShell(bodyShellLua);
 }
 
-void Kernel::CloseLuaStates()
+void Kernel::CloseLuaState()
 {
-	for (auto& it : luaStates)
-	{
-		lua_close(it.second);
-	}
+	lua_close(luaState);
 }

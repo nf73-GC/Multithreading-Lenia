@@ -6,7 +6,7 @@
 class GrowthTable
 {
 public:
-	GrowthTable(int tableSize = 65568);
+	GrowthTable(int tableSize = 8192);
 	
 	float GetValue(float u);
 	void UpdateValues();

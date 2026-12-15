@@ -18,7 +18,7 @@ GameManager::GameManager()
 
 GameManager::~GameManager()
 {
-	Kernel::CloseLuaStates();
+	Kernel::CloseLuaState();
 }
 
 GameManager* GameManager::Get()
@@ -219,7 +219,8 @@ bool GameManager::HandleSimulationParams(const bool* keystate)
 bool GameManager::HandleSimulationParams(SDL_Keycode key)
 {
 	bool changed = true;
-	bool kernel_changed = false;
+	bool kernelChangedNeighbor = false;
+	bool kernelChangedGrowth = false;
 
 	if (key == SDLK_RETURN || key == SDLK_RETURN2)
 		isPaused = !isPaused;
@@ -232,40 +233,39 @@ bool GameManager::HandleSimulationParams(SDL_Keycode key)
 	else if (key == SDLK_O)
 	{
 		Kernel::influence_range = std::clamp(Kernel::influence_range + 1, 1, CHUNK_SIZE);
-		kernel_changed = true;
+		kernelChangedNeighbor = true;
 	}
 	else if (key == SDLK_P)
 	{
 		Kernel::influence_range = std::clamp(Kernel::influence_range - 1, 1, CHUNK_SIZE);
-		kernel_changed = true;
+		kernelChangedNeighbor = true;
 	}
 
 	else if (key == SDLK_G)
 	{
 		Kernel::mu += 0.01f;
-		kernel_changed = true;
+		kernelChangedGrowth = true;
 	}
 	else if (key == SDLK_H)
 	{
 		Kernel::mu -= 0.01f;
-		kernel_changed = true;
+		kernelChangedGrowth = true;
 	}
 
 	else if (key == SDLK_B)
 	{
 		Kernel::sigma = std::clamp(Kernel::sigma + 0.001f, 0.001f, 1.f);
-		kernel_changed = true;
+		kernelChangedGrowth = true;
 	}
 	else if (key == SDLK_N)
 	{
 		Kernel::sigma = std::clamp(Kernel::sigma - 0.001f, 0.001f, 1.f);
-		kernel_changed = true;
+		kernelChangedGrowth = true;
 	}
 	else
 		changed = false;
 
-	if (kernel_changed)
-		grid->UpdateKernel();
+	grid->UpdateKernel(kernelChangedNeighbor, kernelChangedGrowth);
 
 	return changed;
 }

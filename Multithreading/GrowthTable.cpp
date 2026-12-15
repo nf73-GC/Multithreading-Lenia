@@ -34,9 +34,8 @@ float GrowthTable::GetValue(float u)
 
 void GrowthTable::UpdateValues()
 {
-	lua_State* state = Kernel::GetLuaState();
 	for (size_t i = 0; i < m_table.size(); i++)
 	{
-		m_table[i] = Kernel::Growth(static_cast<float>(i) * m_unit, state);
+		m_table[i] = Kernel::Growth(static_cast<float>(i) * m_unit);
 	}
 }
