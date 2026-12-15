@@ -175,7 +175,7 @@ void Grid::InitKernel()
 		{
 			float weight = Kernel::K[y][x];
 
-			if (weight > 1e-8f)
+			if (weight > 1e-6f)
 			{
 				neighbors_weights.push_back(weight);
 				++neighbors_per_cell_count;
@@ -253,7 +253,7 @@ void Grid::InitNeighborsWeights()
 
 				float weight = Kernel::K[kernel_idy][kernel_idx];
 
-				if (weight > 1e-8f)
+				if (weight > 1e-6f)
 					nw.push_back(nz);
 
 				kernel_idx++;

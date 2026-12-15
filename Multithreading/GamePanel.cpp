@@ -49,7 +49,7 @@ void GamePanel::Update(float mouseX, float mouseY)
 
 		if (update)
 		{
-			GameManager::Get()->grid->UpdateKernel();
+			GameManager::Get()->grid->UpdateKernel(true, true);
 			GameManager::Get()->DisplayData();
 		}
 	}
