@@ -1,19 +1,33 @@
 #include "GameManager.h"
+
 #include <SDL3/SDL_keyboard.h>
+
 #include <string>
 #include <algorithm>
 
 #include "Grid.h"
 
+#include "GamePanel.h"
+
 GameManager* GameManager::m_inst = nullptr;
 
 GameManager::GameManager()
 {
-	plane = { (WINDOW_WIDTH - WINDOW_HEIGHT) * 0.5f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
+	plane = { 0.f, 0.f, WINDOW_HEIGHT, WINDOW_HEIGHT };
+
+	game_panel = new GamePanel();
 
 	grid = new Grid();
 	grid->fixed_dt = fixed_dt;
 	grid->Init();
+
+	if (!TTF_Init())
+		std::cerr << "Error with TTF\n";
+
+	font = TTF_OpenFont("../../../../res/fonts/ARIAL.TTF", 24.f);
+
+	if (!font)
+		std::cerr << "Error with font\n";
 }
 
 GameManager::~GameManager()
@@ -43,7 +57,7 @@ void GameManager::MainLoop()
 	uint64_t last = current;
 
 	DisplayData();
-	
+
 	while (isRunning) {
 		uint64_t start = SDL_GetPerformanceCounter();
 
@@ -118,6 +132,11 @@ int GameManager::Init()
 		GRID_HEIGHT
 	);
 
+	circle_tex = SDL_LoadTexture(renderer, "../../../../res/sprites/circle.png");
+
+	if (!circle_tex)
+		std::cerr << "Circle texture couldn't be loaded\n";
+
 	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
 	if (texture == NULL) {
@@ -130,21 +149,45 @@ int GameManager::Init()
 		return EXIT_FAILURE;
 	}
 
+	text_engine = TTF_CreateRendererTextEngine(renderer);
+
+	game_panel->Init();
+
 	return 0;
 }
 
 void GameManager::HandleEvent(const SDL_Event& event)
 {
 	if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_ESCAPE))
-	{
 		exit(0);
-	}
+	
+	SDL_GetMouseState(&mouseX, &mouseY);
 
 	if (event.type == SDL_EVENT_KEY_DOWN)
 	{
 		if (HandleSimulationParams(event.key.key))
 			DisplayData();
+
+		if (event.key.key == SDLK_M)
+		{
+			SDL_RenderDebugText(renderer, 0, 0, "Yo la team :3");
+		}
 	}
+
+	if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+	{
+		mouse_pressed = true;
+		for (size_t i = 0; i < gui_boxes.size(); ++i)
+		{
+			if (gui_boxes[i].IsMouseColliding(mouseX, mouseY))
+			{
+				gui_boxes[i].OnClick();
+			}
+		}
+	}
+
+	if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+		mouse_pressed = false;
 }
 
 void GameManager::Update()
@@ -161,6 +204,8 @@ void GameManager::Update()
 
 	HandleKeyPressed();
 
+	game_panel->Update(mouseX, mouseY);
+
 	if(!isPaused)
 		grid->Update();
 }
@@ -174,8 +219,16 @@ void GameManager::Draw()
 		(int)(GRID_WIDTH * sizeof(Pixel))
 	);
 
+	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
-	SDL_RenderTexture(renderer, texture, NULL, &GameManager::Get()->plane);
+
+	SDL_RenderTexture(renderer, texture, NULL, &plane);
+
+	game_panel->Draw(renderer);
+
+	//static TTF_Text* t = TTF_CreateText(text_engine, font, "Bonjour", 7);
+	//TTF_DrawRendererText(t, 0, 0);
+
 	SDL_RenderPresent(renderer);
 }
 
@@ -193,6 +246,10 @@ void GameManager::HandleKeyPressed()
 
 void GameManager::UnInit()
 {
+	game_panel->UnInit();
+
+	delete game_panel;
+
 	delete grid;
 
 	SDL_DestroyRenderer(renderer);
@@ -313,7 +370,7 @@ void GameManager::HandleMovements(const bool* keystate)
 
 void GameManager::DisplayData()
 {
-	system("cls");
+	std::cout << "\033[2J\033[H";
 
 	std::string txt =
 		"< Welcome to Lenia Simulation ! >\n"

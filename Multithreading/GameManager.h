@@ -2,11 +2,19 @@
 #define GAMEMANAGER_H
 
 #include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
+
 #include <vector>
 
 #include "Kernel.h"
 #include <stdint.h>
 #include <string>
+
+#include "GUIBox.h"
+
+class GamePanel;
+
+struct GUISlider;
 
 struct Grid;
 
@@ -15,6 +23,17 @@ class GameManager
 public:
 	Grid* grid = nullptr;
 	SDL_FRect plane;
+	float mouseX = 0, mouseY = 0;
+	bool mouse_pressed = false;
+
+	TTF_TextEngine* text_engine = nullptr;
+	TTF_Font* font = nullptr;
+
+	SDL_Texture* circle_tex = nullptr;
+
+	GUISlider* slidertest = nullptr;
+
+	GamePanel* game_panel = nullptr;
 
 public:
 	GameManager();
@@ -23,6 +42,7 @@ public:
 	static GameManager* Get();
 
 	void Run();
+	void DisplayData();
 
 private:
 	bool isPaused = false;
@@ -47,6 +67,8 @@ private:
 	std::string window_name = "";
 	float delay_name = 1.f;
 
+	std::vector<GUIBox> gui_boxes;
+
 private:
 	void MainLoop();
 
@@ -65,8 +87,6 @@ private:
 	bool HandleSimulationParams(SDL_Keycode key);
 
 	void HandleMovements(const bool* keystate);
-
-	void DisplayData();
 };
 
 #endif
