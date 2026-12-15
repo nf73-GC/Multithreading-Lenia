@@ -31,9 +31,9 @@ public:
 
 	SDL_Texture* circle_tex = nullptr;
 
-	GUISlider* slidertest = nullptr;
-
 	GamePanel* game_panel = nullptr;
+
+	bool isPaused = false;
 
 public:
 	GameManager();
@@ -44,9 +44,8 @@ public:
 	void Run();
 	void DisplayData();
 
+	SDL_Window* GetWindow();
 private:
-	bool isPaused = false;
-
 	bool isRunning = true;
 	float dt = 0.f;
 	float fixed_dt = 1.f / 10.f;

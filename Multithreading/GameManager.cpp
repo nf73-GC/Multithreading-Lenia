@@ -24,7 +24,7 @@ GameManager::GameManager()
 	if (!TTF_Init())
 		std::cerr << "Error with TTF\n";
 
-	font = TTF_OpenFont("../../../../res/fonts/ARIAL.TTF", 20.f);
+	font = TTF_OpenFont("../../../../res/fonts/Espial-Regular15.ttf", 18.f);
 
 	if (!font)
 		std::cerr << "Error with font\n";
@@ -132,7 +132,7 @@ int GameManager::Init()
 		GRID_HEIGHT
 	);
 
-	circle_tex = SDL_LoadTexture(renderer, "../../../../res/sprites/circle.png");
+	circle_tex = SDL_LoadTexture(renderer, "../../../../res/sprites/circle_slider.png");
 
 	if (!circle_tex)
 		std::cerr << "Circle texture couldn't be loaded\n";
@@ -175,19 +175,12 @@ void GameManager::HandleEvent(const SDL_Event& event)
 	}
 
 	if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
-	{
 		mouse_pressed = true;
-		for (size_t i = 0; i < gui_boxes.size(); ++i)
-		{
-			if (gui_boxes[i].IsMouseColliding(mouseX, mouseY))
-			{
-				gui_boxes[i].OnClick();
-			}
-		}
-	}
 
 	if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
 		mouse_pressed = false;
+
+	game_panel->Update(mouseX, mouseY, event);
 }
 
 void GameManager::Update()
@@ -252,8 +245,12 @@ void GameManager::UnInit()
 
 	delete grid;
 
+	TTF_CloseFont(font);
+
 	SDL_DestroyRenderer(renderer);
 	SDL_DestroyWindow(window);
+
+	TTF_Quit();
 	SDL_Quit();
 }
 
@@ -382,4 +379,9 @@ void GameManager::DisplayData()
 		"sigma = " + std::to_string(Kernel::sigma) + " | [B] = add | [N] = remove\n";
 
 	std::cout << txt;
+}
+
+SDL_Window* GameManager::GetWindow()
+{
+	return window;
 }

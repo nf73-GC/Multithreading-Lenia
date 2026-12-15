@@ -19,8 +19,12 @@ enum TextesID
 {
 	TXT_MU,
 	TXT_SIGMA,
+
 	TXT_DELTA,
-	TXT_INFLUENCE_RANGE
+	TXT_INFLUENCE_RANGE,
+
+	TXT_BRUSH_SIZE,
+	TXT_BRUSH_INTENSITY
 };
 
 class GamePanel
@@ -31,6 +35,7 @@ public:
 	void Init();
 	void UnInit();
 
+	void Update(float mouseX, float mouseY, SDL_Event const& e);
 	void Update(float mouseX, float mouseY);
 	void Draw(SDL_Renderer* renderer);
 
@@ -41,6 +46,9 @@ private:
 	std::vector<std::pair<SDL_FRect, Color>> rects;
 	std::vector<GUISlider*> sliders;
 	std::vector<GUIBox*> boxes;
+
+	void InitButtons(float panel_length);
+	void InitSliders(float panel_length);
 };
 
 #endif

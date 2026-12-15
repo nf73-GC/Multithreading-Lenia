@@ -5,7 +5,10 @@
 
 GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType _type) : frame(_rect), min(_min), max(_max), data(_data), type(_type)
 {
-	if (type == INT)
+	if (data == nullptr)
+		ratio = 0.5f;
+
+	else if(type == INT)
 	{
 		ratio = ((float)*reinterpret_cast<int*>(data) - _min) / (_max - _min);
 	}
@@ -16,7 +19,7 @@ GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max,
 
 	rect = { frame.x + border_size * 0.5f , frame.y + border_size * 0.5f, frame.w - border_size, frame.h - border_size };
 
-	float circle_scale = 1.75f;
+	float circle_scale = 2.f;
 
 	slider_size = frame.h * circle_scale;
 	slider_posY = frame.y + frame.h * 0.5f - slider_size * 0.5f;
@@ -48,10 +51,10 @@ bool GUISlider::Update(float mouseX, float mouseY)
 
 void GUISlider::Draw(SDL_Renderer* renderer)
 {
-	SDL_SetRenderDrawColor(renderer, 155, 152, 73, 255);
+	SDL_SetRenderDrawColor(renderer, 175, 175, 73, 255);
 	SDL_RenderFillRect(renderer, &frame);
 
-	SDL_SetRenderDrawColor(renderer, 255, 252, 173, 255);
+	SDL_SetRenderDrawColor(renderer, 255, 255, 173, 255);
 	SDL_RenderFillRect(renderer, &rect);
 
 	SDL_RenderTexture(renderer, GameManager::Get()->circle_tex, NULL, &circle);
@@ -85,6 +88,9 @@ void GUISlider::UpdateRatio(float x)
 
 bool GUISlider::UpdateData()
 {
+	if (data == nullptr)
+		return false;
+
 	bool value_changed = false;
 
 	if (type == INT)
