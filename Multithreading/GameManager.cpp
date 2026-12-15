@@ -327,6 +327,12 @@ bool GameManager::HandleSimulationParams(SDL_Keycode key)
 	return changed;
 }
 
+void GameManager::DrawAt(float mouseX, float mouseY)
+{
+	plane; // SDL_FRect;
+	window; //SDL_Window* 
+}
+
 void GameManager::HandleMovements(const bool* keystate)
 {
 	zoom_factor = 0;

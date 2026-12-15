@@ -9,7 +9,13 @@
 
 void Grid::Init()
 {
+	isPainting = true;
+	hasPainted = false;
+	brushIntensity = 1.f;
+	brushSize = 5.f;
+
 	pixels.resize(GRID_SIZE, Pixel(0));
+	draw_values.resize(GRID_SIZE, 0.f);
 
 	InitAsNoise();
 	InitKernel();
@@ -89,7 +95,7 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 			count++;
 		}
 
-		next_states[z] = std::clamp(current_states[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
+		next_states[z] = std::clamp(current_states[z] + draw_values[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
 	}
 }
 
@@ -208,6 +214,35 @@ void Grid::InitAsNoise(bool perlin)
 	next_states = current_states;
 }
 
+void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
+{
+	hasPainted = true;
+	int size = 2 * brushSize + 1;
+	int sizeXEnd = _x + brushSize + 1;
+	int sizeYEnd = _y + brushSize + 1;
+
+	float brushValue;
+	isPainting ? brushValue = brushIntensity : brushValue = -brushIntensity;
+
+	for (uint16_t y = _y - brushSize; y < sizeYEnd; ++y)
+	{
+		for (uint16_t x = _x - brushSize; x < sizeXEnd; ++x)
+		{
+			float dx = (float)x - _x;
+			float dy = (float)y - _y;
+
+			float dist = sqrtf(dx * dx + dy * dy);
+			float r = dist / (float)size;
+
+			if (r <= 1.f)
+			{
+				uint32_t morton = Morton::XYToMorton(WrapCoord(x,GRID_WIDTH), WrapCoord(y, GRID_HEIGHT));
+				draw_values[morton] = brushValue;
+			}
+		}
+	}
+}
+
 void Grid::UpdateKernel(bool neighbor, bool growth)
 {
 	if (neighbor)
@@ -269,6 +304,11 @@ void Grid::Update()
 {
 	m_scheduler.ExecuteAndWait(); 
 	std::swap(current_states, next_states);
+	if (hasPainted)
+	{
+		std::fill(draw_values.begin(), draw_values.end(), 0.f);
+		hasPainted = false;
+	}
 }
 
 std::vector<Pixel> const& Grid::GetPixels() const

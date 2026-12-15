@@ -15,6 +15,7 @@ struct Grid
 public:
 	const uint64_t size = GRID_WIDTH * GRID_HEIGHT;
 
+	std::vector<float> draw_values;
 	std::vector<float> current_states;
 	std::vector<float> next_states;
 
@@ -24,6 +25,10 @@ public:
 	size_t neighbors_per_cell_count = 0;
 	float fixed_dt = 0.f;
 
+	bool hasPainted;
+	bool isPainting;
+	float brushIntensity;
+	float brushSize;
 public:
 	Grid() = default;
 
@@ -35,6 +40,8 @@ public:
 
 	void Init(); 
 	void InitAsNoise(bool perlin = true);
+
+	void SetDrawValues(uint16_t _x, uint16_t _y);
 
 	void UpdateKernel(bool neighbor, bool growth);
 
