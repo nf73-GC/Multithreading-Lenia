@@ -96,7 +96,7 @@ bool GUISlider::UpdateData()
 
 	if (type == INT)
 	{
-		int result = GetValueFromRatio();
+		int result = static_cast<int>(GetValueFromRatio());
 		int* dat = reinterpret_cast<int*>(data);
 
 		if (result != *dat)

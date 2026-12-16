@@ -240,7 +240,7 @@ void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
 	hasPainted = true;
 
 	float brushValue = isPainting ? brushIntensity : -brushIntensity;
-	int radius = brushSize;
+	int radius = static_cast<float>(brushSize);
 	int radiusSq = radius * radius;
 
 	int cx = _x;
