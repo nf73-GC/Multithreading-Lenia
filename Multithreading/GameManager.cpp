@@ -8,6 +8,7 @@
 #include "Grid.h"
 
 #include "GamePanel.h"
+#include "GUISlider.h"
 
 GameManager* GameManager::m_inst = nullptr;
 
@@ -83,6 +84,8 @@ void GameManager::MainLoop()
 
 		Update(); 
 		Draw();
+
+		mouse_pressed_once = false;
 	}
 
 	UnInit();
@@ -179,19 +182,23 @@ void GameManager::HandleEvent(const SDL_Event& event)
 	{
 		game_panel->StopWriting();
 		mouse_pressed = true;
+		mouse_pressed_once = true;
 	}
 
 	if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+	{
 		mouse_pressed = false;
+		GUISlider::selected = nullptr;
+	}
 
 	if (event.type == SDL_EVENT_MOUSE_WHEEL)
 	{
 		float zoom_amount = event.wheel.y * scale_zoom;
 
-		plane.w = std::clamp(plane.w + zoom_amount, 100.f, (float)INT_MAX);
+		plane.w = std::clamp(plane.w + zoom_amount, 200.f, (float)INT_MAX);
 		plane.h = plane.w;
 
-		if (plane.w > 100.f)
+		if (plane.w > 200.f)
 		{
 			plane.x -= zoom_amount * 0.5f;
 			plane.y -= zoom_amount * 0.5f;
@@ -218,8 +225,7 @@ void GameManager::Update()
 
 	game_panel->Update(mouseX, mouseY);
 
-	if(!isPaused)
-		grid->Update();
+	grid->Update();
 
 	if (mouse_pressed)
 		DrawBrush();
@@ -234,7 +240,7 @@ void GameManager::Draw()
 		(int)(GRID_WIDTH * sizeof(Pixel))
 	);
 
-	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+	SDL_SetRenderDrawColor(renderer, 40, 40, 80, 255);
 	SDL_RenderClear(renderer);
 
 	SDL_RenderTexture(renderer, texture, NULL, &plane);

@@ -29,6 +29,8 @@ public:
 	bool isPainting;
 	float brushIntensity;
 	float brushSize;
+
+	bool isPaused = false;
 public:
 	Grid() = default;
 
@@ -40,10 +42,11 @@ public:
 
 	void Init(); 
 	void InitAsNoise(bool perlin = true);
+	void Clear();
 
 	void SetDrawValues(uint16_t _x, uint16_t _y);
 
-	void UpdateKernel(bool neighbor, bool growth);
+	void UpdateKernel(bool kernel, bool neighbor, bool growth);
 
 private:
 	std::vector<Pixel> pixels;

@@ -23,6 +23,7 @@ public:
 	SDL_FRect plane;
 	float mouseX = 0, mouseY = 0;
 	bool mouse_pressed = false;
+	bool mouse_pressed_once = false;
 
 	TTF_TextEngine* text_engine = nullptr;
 
@@ -32,8 +33,6 @@ public:
 	SDL_Texture* circle_tex = nullptr;
 
 	GamePanel* game_panel = nullptr;
-
-	bool isPaused = false;
 
 public:
 	GameManager();
