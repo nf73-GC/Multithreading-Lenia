@@ -217,10 +217,39 @@ void GamePanel::InitTop(float panel_length)
 				"----------------------\n\n"
 
 				"Keyboard & Mouse Controls :\n"
-				"ZQSD <-> WASD = Move\n"
-				"R = Recenter the view\n\n"
-
-				"----------------------\n\n";
+				"ZQSD <-> WASD / Arrows = Move\n"
+				"Mouse Wheel = Zoom\n"
+				"Mouse Click = Paint or Erase (see current mode)\n"
+				"R = Recenter the view\n"
+				"\n"
+				"----------------------\n"
+				"\n"
+				"How Lenia works :\n"
+				"Each cell has a value between 0 (empty) and 1 (full).\n"
+				"At every step, a cell :\n"
+				"  1. measures U, the weighted average of its neighbors\n"
+				"  2. computes the growth G(U)\n"
+				"  3. updates : new value = old value + Delta * G(U) (kept in 0..1)\n"
+				"\n"
+				"----------------------\n"
+				"\n"
+				"Parameters :\n"
+				"Mu = the ideal neighborhood density. With the default growth,\n"
+				"     cells grow the most when U = Mu.\n"
+				"Sigma = tolerance around Mu. Small = strict, large = permissive.\n"
+				"Delta = time step. Small = smooth and slow, large = fast and abrupt.\n"
+				"Influence Range = radius (in cells) of the neighborhood.\n"
+				"     Larger = bigger structures, but slower to compute.\n"
+				"\n"
+				"Growth function G(U) = how a cell reacts to its neighborhood.\n"
+				"     Positive = grows, negative = decays. Default : bell curve\n"
+				"     from -1 to +1, centered on Mu, of width Sigma.\n"
+				"Shell function K(r) = weight of a neighbor depending on its\n"
+				"     distance r (0 = center, 1 = edge of the range).\n"
+				"     Default : a smooth ring, strongest at r = 0.5.\n"
+				"Both can be edited (Lua), then validated with \"Apply\".\n"
+				"\n"
+				"Brush Size / Intensity = size and strength of painting or erasing.\n";
 
 			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Help !", tutorial.c_str(), GameManager::Get()->GetWindow());
 		};
