@@ -82,25 +82,50 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 	uint64_t zEnd = zStart + m_cellsByChunk;
 	if (hasPainted)
 	{
-		for (uint64_t z = zStart; z < zEnd; z++)
+		if (isPaused)
 		{
-			size_t count = 0;
-			float potential_u = 0.f;
-
-			uint64_t begin_offset = z * neighbors_per_cell_count;
-			uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
-
-			for (uint64_t i = begin_offset; i < end_offset; ++i)
+			for (uint64_t z = zStart; z < zEnd; z++)
 			{
-				potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
-				count++;
-			}
+				size_t count = 0;
+				float potential_u = 0.f;
 
-			next_states[z] = std::clamp(current_states[z] + draw_values[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
+				uint64_t begin_offset = z * neighbors_per_cell_count;
+				uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
+
+				for (uint64_t i = begin_offset; i < end_offset; ++i)
+				{
+					potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
+					count++;
+				}
+
+				next_states[z] = std::clamp(current_states[z] + draw_values[z], 0.f, 1.f);
+			}
 		}
+		else
+		{
+			for (uint64_t z = zStart; z < zEnd; z++)
+			{
+				size_t count = 0;
+				float potential_u = 0.f;
+
+				uint64_t begin_offset = z * neighbors_per_cell_count;
+				uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
+
+				for (uint64_t i = begin_offset; i < end_offset; ++i)
+				{
+					potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
+					count++;
+				}
+
+				next_states[z] = std::clamp(current_states[z] + draw_values[z] + fixed_dt * tableGrowth.GetValue(potential_u), 0.f, 1.f);
+			}
+		}	
 	}
 	else
 	{
+		if (isPaused)
+			return;
+
 		for (uint64_t z = zStart; z < zEnd; z++)
 		{
 			size_t count = 0;
@@ -191,24 +216,6 @@ void Grid::InitKernel()
 			Kernel::K[y][x] /= sum;
 		}
 	}
-
-	//count for neighbors
-	neighbors_weights.clear();
-
-	neighbors_per_cell_count = 0;
-	for (int y = 0; y < influence_size; ++y)
-	{
-		for (int x = 0; x < influence_size; ++x)
-		{
-			float weight = Kernel::K[y][x];
-
-			if (weight > 1e-6f)
-			{
-				neighbors_weights.push_back(weight);
-				++neighbors_per_cell_count;
-			}
-		}
-	}
 }
 
 void Grid::InitAsNoise(bool perlin)
@@ -235,6 +242,23 @@ void Grid::InitAsNoise(bool perlin)
 	next_states = current_states;
 }
 
+void Grid::Clear()
+{
+	if (current_states.empty())
+		current_states.resize(GRID_SIZE, 0.f);
+
+	for (uint32_t y = 0; y < GRID_HEIGHT; ++y)
+	{
+		for (uint32_t x = 0; x < GRID_WIDTH; ++x)
+		{
+			uint32_t z = Morton::XYToMorton(x, y);
+			current_states[z] = 0.f;
+		}
+	}
+
+	next_states = current_states;
+}
+
 void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
 {
 	hasPainted = true;
@@ -242,7 +266,7 @@ void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
 	float brushValue = isPainting ? brushIntensity : -brushIntensity;
 	int radius = brushSize;
 	int radiusSq = radius * radius;
-
+	float one_on_radiusSq = 1.f / (float)radiusSq;
 	int cx = _x;
 	int cy = _y;
 
@@ -250,39 +274,59 @@ void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
 	{
 		for (int dx = -radius; dx <= radius; ++dx)
 		{
-			if (dx * dx + dy * dy > radiusSq)
+			float distSq = dx * dx + dy * dy;
+
+			if (distSq > radiusSq)
 				continue;
 
 			int x = WrapCoord(cx + dx, GRID_WIDTH);
 			int y = WrapCoord(cy + dy, GRID_HEIGHT);
 
 			uint32_t morton = Morton::XYToMorton(x, y);
-			draw_values[morton] = brushValue;
+
+			float ratio = 1.f - distSq * one_on_radiusSq;
+			draw_values[morton] = brushValue * ratio;
 		}
 	}
 }
 
-void Grid::UpdateKernel(bool neighbor, bool growth)
+void Grid::UpdateKernel(bool kernel, bool neighbor, bool growth)
 {
-	if (neighbor)
-	{
+	if (kernel)
 		InitKernel();
+
+	if (neighbor)
 		InitNeighborsWeights();
-	}
 
 	if (growth)
-	{
 		tableGrowth.UpdateValues();
-	}
 }
 
 void Grid::InitNeighborsWeights()
 { 
-	neighbors_ids.clear();
-
 	const int R = Kernel::influence_range;
 	const int influence_size = 2 * R + 1;
 	const int half_infl_size = R + 1;
+
+	//count for neighbors
+	neighbors_weights.clear();
+
+	neighbors_per_cell_count = 0;
+	for (int y = 0; y < influence_size; ++y)
+	{
+		for (int x = 0; x < influence_size; ++x)
+		{
+			float weight = Kernel::K[y][x];
+
+			if (weight > 1e-6f)
+			{
+				neighbors_weights.push_back(weight);
+				++neighbors_per_cell_count;
+			}
+		}
+	}
+
+	neighbors_ids.clear();
 
 	std::vector<uint32_t>& nw = neighbors_ids;
 	nw.reserve(GRID_SIZE * influence_size * influence_size);

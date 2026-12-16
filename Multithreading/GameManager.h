@@ -33,8 +33,6 @@ public:
 
 	GamePanel* game_panel = nullptr;
 
-	bool isPaused = false;
-
 public:
 	GameManager();
 	~GameManager();

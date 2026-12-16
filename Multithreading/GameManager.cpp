@@ -218,8 +218,7 @@ void GameManager::Update()
 
 	game_panel->Update(mouseX, mouseY);
 
-	if(!isPaused)
-		grid->Update();
+	grid->Update();
 
 	if (mouse_pressed)
 		DrawBrush();

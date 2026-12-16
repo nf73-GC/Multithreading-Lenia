@@ -20,6 +20,10 @@ public:
 
 	SDL_FRect circle;
 
+	bool update_kernel = false;
+	bool update_neighbors = false;
+	bool update_growth = false;
+
 private:
 	DataType type;
 	void* data;
@@ -30,6 +34,7 @@ private:
 
 	float slider_size = 0.f;
 	float slider_posX = 0.f, slider_posY = 0.f;
+
 
 	bool update = false;
 public:
