@@ -264,7 +264,7 @@ void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
 	hasPainted = true;
 
 	float brushValue = isPainting ? brushIntensity : -brushIntensity;
-	int radius = brushSize;
+	int radius = (int)brushSize;
 	int radiusSq = radius * radius;
 	float one_on_radiusSq = 1.f / (float)radiusSq;
 	int cx = _x;
@@ -274,7 +274,7 @@ void Grid::SetDrawValues(uint16_t _x, uint16_t _y)
 	{
 		for (int dx = -radius; dx <= radius; ++dx)
 		{
-			float distSq = dx * dx + dy * dy;
+			float distSq = (float)(dx * dx + dy * dy);
 
 			if (distSq > radiusSq)
 				continue;
