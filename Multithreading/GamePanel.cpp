@@ -184,13 +184,19 @@ void GamePanel::UpdateTextes()
 		TTF_SetTextString(textes[TXT_INFLUENCE_RANGE].first, txt.c_str(), txt.size());
 	}
 	{
-		std::string txt = "Brush Size = No";
+		std::string txt = "Brush Size = " + std::to_string(GameManager::Get()->grid->brushSize);
 		TTF_SetTextString(textes[TXT_BRUSH_SIZE].first, txt.c_str(), txt.size());
 	}
 	{
-		std::string txt = "Brush Intensity = No";
+		std::string txt = "Brush Intensity = " + std::to_string(GameManager::Get()->grid->brushIntensity);
 		TTF_SetTextString(textes[TXT_BRUSH_INTENSITY].first, txt.c_str(), txt.size());
 	}
+	{
+		std::string txt;
+		GameManager::Get()->grid->isPainting ? txt = "Current : Paint" : txt = "Current : Erase";
+		boxes[BOX_PAINT_MODE]->SetText(txt);
+	}
+	
 }
 
 void GamePanel::InitTop(float panel_length)
@@ -235,7 +241,7 @@ void GamePanel::InitTop(float panel_length)
 
 	//TODO DEFINE
 	GUIButton* paint = new GUIButton({ WINDOW_HEIGHT + panel_length * 0.15f + 120 + 190, second_y, 80, 40 }, 10.f, Color(35, 39, 53), Color(46, 51, 71), "Paint");
-	paint->callback = []() { };
+	paint->callback = [&]() { GameManager::Get()->grid->isPainting = true; UpdateTextes(); };
 	buttons.push_back(paint);
 	//
 
@@ -249,7 +255,7 @@ void GamePanel::InitTop(float panel_length)
 	buttons.push_back(gen_snow);
 
 	GUIButton* erase = new GUIButton({ WINDOW_HEIGHT + panel_length * 0.15f + 120 + 190, third_y, 80, 40 }, 10.f, Color(35, 39, 53), Color(46, 51, 71), "Erase");
-	erase->callback = []() { };
+	erase->callback = [&]() { GameManager::Get()->grid->isPainting = false; UpdateTextes();  };
 	buttons.push_back(erase);
 }
 
@@ -352,12 +358,12 @@ void GamePanel::InitMiddle(float panel_length)
 	TTF_Text* tbrushsize = TTF_CreateText(gm->text_engine, gm->font, "", 0);
 	TTF_SetTextColor(tbrushsize, 255, 255, 255, 255);
 	textes[TXT_BRUSH_SIZE] = { tbrushsize, vec2f(std::roundf(offset_x), third_y - 30.f) };
-	sliders.push_back(new GUISlider({ offset_x, third_y, slider_width, slider_height }, 5.f, 1.f, 100.f, nullptr, DataType::FLOAT));
+	sliders.push_back(new GUISlider({ offset_x, third_y, slider_width, slider_height }, 5.f, 1.f, 100.f, &GameManager::Get()->grid->brushSize, DataType::FLOAT));
 
 	TTF_Text* tbrushintensity = TTF_CreateText(gm->text_engine, gm->font, "", 0);
 	TTF_SetTextColor(tbrushintensity, 255, 255, 255, 255);
 	textes[TXT_BRUSH_INTENSITY] = { tbrushintensity, vec2f(std::roundf(offset_x + slider_width * 1.5f), third_y - 30.f) };
-	sliders.push_back(new GUISlider({ offset_x + slider_width * 1.5f, third_y, slider_width, slider_height }, 5.f, 0.f, 1.f, nullptr, DataType::FLOAT));
+	sliders.push_back(new GUISlider({ offset_x + slider_width * 1.5f, third_y, slider_width, slider_height }, 5.f, 0.f, 1.f, &GameManager::Get()->grid->brushIntensity, DataType::FLOAT));
 }
 
 void GamePanel::StartWriting(CurrentEditedScript script)

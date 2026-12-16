@@ -220,6 +220,9 @@ void GameManager::Update()
 
 	if(!isPaused)
 		grid->Update();
+
+	if (mouse_pressed)
+		DrawBrush();
 }
 
 void GameManager::Draw()
