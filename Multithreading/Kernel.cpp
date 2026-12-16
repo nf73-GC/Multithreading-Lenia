@@ -27,7 +27,7 @@ lua_State* Kernel::luaState = nullptr;
 
 bool Kernel::TryOverrideGrowth(std::string functionBody)
 {
-	std::string function = luaGrowthFuntionDeclaration + functionBody + std::string("end");
+	std::string function = luaGrowthFuntionDeclaration + functionBody + std::string("\nend");
 	if (luaL_dostring(luaState, function.c_str()) != LUA_OK)
 	{
 		lua_pop(luaState, 1);
@@ -48,7 +48,7 @@ bool Kernel::TryOverrideGrowth(std::string functionBody)
 	{
 		std::cerr << lua_tostring(luaState, -1) << std::endl;
 		lua_pop(luaState, 1);
-		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("end");
+		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("\nend");
 		luaL_dostring(luaState, function.c_str());
 		return false;
 	}
@@ -58,7 +58,7 @@ bool Kernel::TryOverrideGrowth(std::string functionBody)
 	{
 		std::cerr << "GrowthFunction should only return 1 number value, currenly returning " << numReturn << " values" << std::endl;
 		lua_pop(luaState, numReturn);
-		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("end");
+		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("\nend");
 		luaL_dostring(luaState, function.c_str());
 		return false;
 	}
@@ -67,7 +67,7 @@ bool Kernel::TryOverrideGrowth(std::string functionBody)
 	{
 		std::cerr << "ShellFunction should only return 1 number value" << std::endl;
 		lua_pop(luaState, numReturn);
-		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("end");
+		function = luaGrowthFuntionDeclaration + bodyGrowthLua + std::string("\nend");
 		luaL_dostring(luaState, function.c_str());
 		return false;
 	}
@@ -79,7 +79,7 @@ bool Kernel::TryOverrideGrowth(std::string functionBody)
 
 bool Kernel::TryOverrideShell(std::string functionBody)
 {
-	std::string function = luaShellFuntionDeclaration + functionBody + std::string("end");
+	std::string function = luaShellFuntionDeclaration + functionBody + std::string("\nend");
 	if (luaL_dostring(luaState, function.c_str()) != LUA_OK)
 	{
 		lua_pop(luaState, 1);
@@ -98,7 +98,7 @@ bool Kernel::TryOverrideShell(std::string functionBody)
 	{
 		std::cerr << lua_tostring(luaState, -1) << std::endl;
 		lua_pop(luaState, 1);
-		function = luaShellFuntionDeclaration + bodyShellLua + std::string("end");
+		function = luaShellFuntionDeclaration + bodyShellLua + std::string("\nend");
 		luaL_dostring(luaState, function.c_str());
 		return false;
 	}
@@ -108,7 +108,7 @@ bool Kernel::TryOverrideShell(std::string functionBody)
 	{
 		std::cerr << "ShellFunction should only return 1 number value, currenly returning " << numReturn << " values" << std::endl;
 		lua_pop(luaState, numReturn);
-		function = luaShellFuntionDeclaration + bodyShellLua + std::string("end");
+		function = luaShellFuntionDeclaration + bodyShellLua + std::string("\nend");
 		luaL_dostring(luaState, function.c_str());
 		return false;
 	}
@@ -117,7 +117,7 @@ bool Kernel::TryOverrideShell(std::string functionBody)
 	{
 		std::cerr << "ShellFunction should only return 1 number value" << std::endl;
 		lua_pop(luaState, numReturn);
-		function = luaShellFuntionDeclaration + bodyShellLua + std::string("end");
+		function = luaShellFuntionDeclaration + bodyShellLua + std::string("\nend");
 		luaL_dostring(luaState, function.c_str());
 		return false;
 	}
