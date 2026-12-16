@@ -24,6 +24,7 @@ public:
 	bool update_neighbors = false;
 	bool update_growth = false;
 
+	static GUISlider* selected;
 private:
 	DataType type;
 	void* data;
@@ -35,24 +36,24 @@ private:
 	float slider_size = 0.f;
 	float slider_posX = 0.f, slider_posY = 0.f;
 
-
-	bool update = false;
 public:
 	GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType _type);
-
+	
 	bool Update(float mouseX, float mouseY);
 	void Draw(SDL_Renderer* renderer);
 
 	float GetRatio() const;
 	float GetValueFromRatio() const;
 
-private:
-	void UpdatePosition();
 	bool IsCollidingMouse(float x, float y);
-	void UpdateRatio(float x);
 
 	//if true, the data has been changed
 	bool UpdateData();
+
+private:
+	void UpdatePosition();
+	void UpdateRatio(float x);
+
 };
 
 #endif

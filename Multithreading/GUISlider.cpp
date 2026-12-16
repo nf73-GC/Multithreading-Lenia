@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <iostream>
 
+GUISlider* GUISlider::selected = nullptr;
+
 GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType _type) : frame(_rect), min(_min), max(_max), data(_data), type(_type)
 {
 	if (data == nullptr)
@@ -31,23 +33,10 @@ GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max,
 
 bool GUISlider::Update(float mouseX, float mouseY)
 {
-	if (!IsCollidingMouse(mouseX, mouseY) || GameManager::Get()->mouse_pressed == false)
-	{
-		if (update == true)
-		{
-			update = false;
-			return UpdateData();
-		}
-
-		return false;
-	}
-
-	update = true;
-
 	UpdateRatio(mouseX);
 	UpdatePosition();
 
-	return false;
+	return UpdateData();
 }
 
 void GUISlider::Draw(SDL_Renderer* renderer)

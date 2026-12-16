@@ -233,7 +233,7 @@ void Grid::InitAsNoise(bool perlin)
 			uint32_t z = Morton::XYToMorton(x, y);
 
 			if (perlin)
-				current_states[z] = PerlinNoise::Generate((float)x, (float)y, 0.002f, 8);
+				current_states[z] = PerlinNoise::Generate((float)x, (float)y, 0.001f, 8);
 			else
 				current_states[z] = (float)rand() / (float)RAND_MAX;
 		}

@@ -119,13 +119,26 @@ void GamePanel::Update(float mouseX, float mouseY, SDL_Event const& e)
 
 void GamePanel::Update(float mouseX, float mouseY)
 {
-	for (GUISlider* slider : sliders)
+	if (GameManager::Get()->mouse_pressed_once)
 	{
-		bool update = slider->Update(mouseX, mouseY);
+		for (GUISlider* slider : sliders)
+		{
+			if (slider->IsCollidingMouse(mouseX, mouseY))
+			{
+				GUISlider::selected = slider;
+			}
+		}
+	}
+
+	GUISlider* selected = GUISlider::selected;
+
+	if (selected != nullptr)
+	{
+		bool update = selected->Update(mouseX, mouseY);
 
 		if (update)
 		{
-			GameManager::Get()->grid->UpdateKernel(slider->update_kernel,slider->update_neighbors, slider->update_growth);
+			GameManager::Get()->grid->UpdateKernel(selected->update_kernel, selected->update_neighbors, selected->update_growth);
 			UpdateTextes();
 		}
 	}
@@ -389,7 +402,7 @@ void GamePanel::InitMiddle(float panel_length)
 	TTF_Text* trange = TTF_CreateText(gm->text_engine, gm->font, "", 0);
 	TTF_SetTextColor(trange, 255, 255, 255, 255);
 	textes[TXT_INFLUENCE_RANGE] = { trange, vec2f(std::roundf(offset_x + slider_width * 1.5f), second_y - 30.f) };
-	GUISlider* slider_range = new GUISlider({ offset_x + slider_width * 1.5f, second_y, slider_width, slider_height }, 5.f, 1.f, 32.f, &Kernel::influence_range, DataType::INT);
+	GUISlider* slider_range = new GUISlider({ offset_x + slider_width * 1.5f, second_y, slider_width, slider_height }, 5.f, 1.f, 24.f, &Kernel::influence_range, DataType::INT);
 	slider_range->update_kernel = true;
 	slider_range->update_neighbors = true;
 	sliders.push_back(slider_range);
