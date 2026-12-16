@@ -6,8 +6,14 @@
 
 GUISlider* GUISlider::selected = nullptr;
 
-GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType _type) : frame(_rect), min(_min), max(_max), data(_data), type(_type)
+GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max, void* _data, DataType _type, std::string _text, bool _update_on_release) : frame(_rect), min(_min), max(_max), data(_data), type(_type), text(_text), update_on_release(_update_on_release)
 {
+	text_pos.x = std::roundf(frame.x);
+	text_pos.y = std::roundf(frame.y - 30.f);
+
+	ttf = TTF_CreateText(GameManager::Get()->text_engine, GameManager::Get()->font, text.c_str(), text.size());
+	TTF_SetTextColor(ttf, 255, 255, 255, 255);
+
 	if (data == nullptr)
 		ratio = 0.5f;
 
@@ -29,6 +35,7 @@ GUISlider::GUISlider(SDL_FRect _rect, float border_size, float _min, float _max,
 
 	circle = { 0.f, slider_posY, slider_size, slider_size };
 	UpdatePosition();
+	UpdateText();
 }
 
 bool GUISlider::Update(float mouseX, float mouseY)
@@ -36,7 +43,12 @@ bool GUISlider::Update(float mouseX, float mouseY)
 	UpdateRatio(mouseX);
 	UpdatePosition();
 
-	return UpdateData();
+	UpdateText();
+
+	if (update_on_release)
+		return false;
+	else
+		return UpdateData();
 }
 
 void GUISlider::Draw(SDL_Renderer* renderer)
@@ -48,6 +60,8 @@ void GUISlider::Draw(SDL_Renderer* renderer)
 	SDL_RenderFillRect(renderer, &rect);
 
 	SDL_RenderTexture(renderer, GameManager::Get()->circle_tex, NULL, &circle);
+
+	TTF_DrawRendererText(ttf, text_pos.x, text_pos.y);
 }
 
 void GUISlider::UpdatePosition()
@@ -117,4 +131,23 @@ float GUISlider::GetRatio() const
 float GUISlider::GetValueFromRatio() const
 {
 	return min + ratio * (max - min);
+}
+
+void GUISlider::UpdateText()
+{
+	std::string newText = text;
+
+	if (data != nullptr)
+	{
+		if (type == INT)
+		{
+			newText += std::to_string((int)GetValueFromRatio());
+		}
+		else if (type == FLOAT)
+		{
+			newText += std::to_string(GetValueFromRatio());
+		}
+	}
+
+	TTF_SetTextString(ttf, newText.c_str(), newText.size());
 }

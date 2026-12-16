@@ -18,15 +18,12 @@ void GamePanel::Init()
 	InitTop(panel_length);
 	InitMiddle(panel_length);
 	InitBottom(panel_length);
-
-	UpdateTextes();
 }
 
 void GamePanel::UnInit()
 {
 	boxes.clear();
 	rects.clear();
-	textes.clear();
 
 	for (GUISlider* slider : sliders)
 	{
@@ -48,6 +45,22 @@ void GamePanel::Update(float mouseX, float mouseY, SDL_Event const& e)
 			if (button->IsMouseColliding(mouseX, mouseY))
 				button->OnClick();
 		}
+	}
+
+	if (e.type == SDL_EVENT_MOUSE_BUTTON_UP)
+	{
+		GUISlider*& selected = GUISlider::selected;
+
+		if (selected != nullptr)
+		{
+			if (selected->update_on_release)
+			{
+				bool update = selected->UpdateData();
+				GameManager::Get()->grid->UpdateKernel(selected->update_kernel, selected->update_neighbors, selected->update_growth);
+			}
+		}
+
+		selected = nullptr;
 	}
 
 	if (edit_scripted_type != SCRIPT_NONE)
@@ -139,7 +152,6 @@ void GamePanel::Update(float mouseX, float mouseY)
 		if (update)
 		{
 			GameManager::Get()->grid->UpdateKernel(selected->update_kernel, selected->update_neighbors, selected->update_growth);
-			UpdateTextes();
 		}
 	}
 }
@@ -167,49 +179,10 @@ void GamePanel::Draw(SDL_Renderer* renderer)
 		box->Draw(renderer);
 	}
 
-	for (const auto& [id, pair] : textes)
-	{
-		TTF_DrawRendererText(pair.first, pair.second.x, pair.second.y);
-	}
-
 	if (input_string == nullptr)
 		return;
 
 	DrawCursor(renderer);
-}
-
-void GamePanel::UpdateTextes()
-{
-	{
-		std::string txt = "Mu = " + std::to_string(Kernel::mu);
-		TTF_SetTextString(textes[TXT_MU].first, txt.c_str(), txt.size());
-	}
-	{
-		std::string txt = "Sigma = " + std::to_string(Kernel::sigma);
-		TTF_SetTextString(textes[TXT_SIGMA].first, txt.c_str(), txt.size());
-	}
-	{
-		std::string txt = "Delta = " + std::to_string(GameManager::Get()->grid->fixed_dt);
-		TTF_SetTextString(textes[TXT_DELTA].first, txt.c_str(), txt.size());
-	}
-	{
-		std::string txt = "Influence Range = " + std::to_string(Kernel::influence_range);
-		TTF_SetTextString(textes[TXT_INFLUENCE_RANGE].first, txt.c_str(), txt.size());
-	}
-	{
-		std::string txt = "Brush Size = " + std::to_string(GameManager::Get()->grid->brushSize);
-		TTF_SetTextString(textes[TXT_BRUSH_SIZE].first, txt.c_str(), txt.size());
-	}
-	{
-		std::string txt = "Brush Intensity = " + std::to_string(GameManager::Get()->grid->brushIntensity);
-		TTF_SetTextString(textes[TXT_BRUSH_INTENSITY].first, txt.c_str(), txt.size());
-	}
-	{
-		std::string txt;
-		GameManager::Get()->grid->isPainting ? txt = "Current : Paint" : txt = "Current : Erase";
-		boxes[BOX_PAINT_MODE]->SetText(txt);
-	}
-	
 }
 
 void GamePanel::InitTop(float panel_length)
@@ -287,7 +260,11 @@ void GamePanel::InitTop(float panel_length)
 
 	//TODO DEFINE
 	GUIButton* paint = new GUIButton({ WINDOW_HEIGHT + panel_length * 0.15f + 120 + 190, second_y, 80, 40 }, 10.f, Color(35, 39, 53), Color(46, 51, 71), "Paint");
-	paint->callback = [&]() { GameManager::Get()->grid->isPainting = true; UpdateTextes(); };
+	paint->callback = [&]()
+		{
+			GameManager::Get()->grid->isPainting = true;
+			boxes[BOX_PAINT_MODE]->SetText("Current : Paint");
+		};
 	buttons.push_back(paint);
 	//
 
@@ -301,7 +278,11 @@ void GamePanel::InitTop(float panel_length)
 	buttons.push_back(gen_snow);
 
 	GUIButton* erase = new GUIButton({ WINDOW_HEIGHT + panel_length * 0.15f + 120 + 190, third_y, 80, 40 }, 10.f, Color(35, 39, 53), Color(46, 51, 71), "Erase");
-	erase->callback = [&]() { GameManager::Get()->grid->isPainting = false; UpdateTextes();  };
+	erase->callback = [&]()
+		{	
+			GameManager::Get()->grid->isPainting = false;
+			boxes[BOX_PAINT_MODE]->SetText("Current : Erase");
+		};
 	buttons.push_back(erase);
 }
 
@@ -377,48 +358,30 @@ void GamePanel::InitMiddle(float panel_length)
 
 	//FIRST ROW
 	const float first_y = 235.f;
-	TTF_Text* tmu = TTF_CreateText(gm->text_engine, gm->font, "", 0);
-	TTF_SetTextColor(tmu, 255, 255, 255, 255);
-	textes[TXT_MU] = { tmu, vec2f(std::roundf(offset_x), first_y - 30.f) };
-	GUISlider* slider_mu = new GUISlider({ offset_x, first_y, slider_width, slider_height }, 5.f, 0.01f, 0.25f, &Kernel::mu, DataType::FLOAT);
+	GUISlider* slider_mu = new GUISlider({ offset_x, first_y, slider_width, slider_height }, 5.f, 0.01f, 0.25f, &Kernel::mu, DataType::FLOAT, "Mu = ");
 	slider_mu->update_growth = true;
 	sliders.push_back(slider_mu);
 
-	TTF_Text* tsigma = TTF_CreateText(gm->text_engine, gm->font, "", 0);
-	TTF_SetTextColor(tsigma, 255, 255, 255, 255);
-	textes[TXT_SIGMA] = { tsigma, vec2f(std::roundf(offset_x + slider_width * 1.5f), first_y - 30.f) };
-	GUISlider* slider_sigma = new GUISlider({ offset_x + slider_width * 1.5f, first_y, slider_width, slider_height }, 5.f, 0.001f, 0.1f, &Kernel::sigma, DataType::FLOAT);
+	GUISlider* slider_sigma = new GUISlider({ offset_x + slider_width * 1.5f, first_y, slider_width, slider_height }, 5.f, 0.001f, 0.1f, &Kernel::sigma, DataType::FLOAT, "Sigma = ");
 	slider_sigma->update_growth = true;
 	sliders.push_back(slider_sigma);
 
 	//SECOND ROW
 	const float second_y = 295.f;
-	TTF_Text* tdelta = TTF_CreateText(gm->text_engine, gm->font, "", 0);
-	TTF_SetTextColor(tdelta, 255, 255, 255, 255);
-	textes[TXT_DELTA] = { tdelta, vec2f(std::roundf(offset_x), second_y - 30.f) };
-	GUISlider* slider_delta = new GUISlider({ offset_x, second_y, slider_width, slider_height }, 5.f, 0.f, 0.5f, &GameManager::Get()->grid->fixed_dt, DataType::FLOAT);
+	GUISlider* slider_delta = new GUISlider({ offset_x, second_y, slider_width, slider_height }, 5.f, 0.f, 0.5f, &GameManager::Get()->grid->fixed_dt, DataType::FLOAT, "Delta = ");
 	sliders.push_back(slider_delta);
 
-	TTF_Text* trange = TTF_CreateText(gm->text_engine, gm->font, "", 0);
-	TTF_SetTextColor(trange, 255, 255, 255, 255);
-	textes[TXT_INFLUENCE_RANGE] = { trange, vec2f(std::roundf(offset_x + slider_width * 1.5f), second_y - 30.f) };
-	GUISlider* slider_range = new GUISlider({ offset_x + slider_width * 1.5f, second_y, slider_width, slider_height }, 5.f, 1.f, 24.f, &Kernel::influence_range, DataType::INT);
+	GUISlider* slider_range = new GUISlider({ offset_x + slider_width * 1.5f, second_y, slider_width, slider_height }, 5.f, 1.f, 24.f, &Kernel::influence_range, DataType::INT, "Influence Range = ", true);
 	slider_range->update_kernel = true;
 	slider_range->update_neighbors = true;
 	sliders.push_back(slider_range);
 
 	//THIRD ROW
 	const float third_y = 345.f;
-	TTF_Text* tbrushsize = TTF_CreateText(gm->text_engine, gm->font, "", 0);
-	TTF_SetTextColor(tbrushsize, 255, 255, 255, 255);
-	textes[TXT_BRUSH_SIZE] = { tbrushsize, vec2f(std::roundf(offset_x), third_y - 30.f) };
-	GUISlider* slider_brushSize = new GUISlider({ offset_x, third_y, slider_width, slider_height }, 5.f, 1.f, 100.f, &GameManager::Get()->grid->brushSize, DataType::FLOAT);
+	GUISlider* slider_brushSize = new GUISlider({ offset_x, third_y, slider_width, slider_height }, 5.f, 1.f, 100.f, &GameManager::Get()->grid->brushSize, DataType::FLOAT, "Brush Size = ");
 	sliders.push_back(slider_brushSize);
 
-	TTF_Text* tbrushintensity = TTF_CreateText(gm->text_engine, gm->font, "", 0);
-	TTF_SetTextColor(tbrushintensity, 255, 255, 255, 255);
-	textes[TXT_BRUSH_INTENSITY] = { tbrushintensity, vec2f(std::roundf(offset_x + slider_width * 1.5f), third_y - 30.f) };
-	GUISlider* slider_brushIntensity = new GUISlider({ offset_x + slider_width * 1.5f, third_y, slider_width, slider_height }, 5.f, 0.f, 1.f, &GameManager::Get()->grid->brushIntensity, DataType::FLOAT);
+	GUISlider* slider_brushIntensity = new GUISlider({ offset_x + slider_width * 1.5f, third_y, slider_width, slider_height }, 5.f, 0.f, 1.f, &GameManager::Get()->grid->brushIntensity, DataType::FLOAT, "Brush Intensity = ");
 	sliders.push_back(slider_brushIntensity);
 }
 

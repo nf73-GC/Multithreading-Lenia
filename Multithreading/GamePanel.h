@@ -16,18 +16,6 @@ struct GUISlider;
 struct GUIBox;
 struct GUIButton;
 
-enum TextesID
-{
-	TXT_MU,
-	TXT_SIGMA,
-
-	TXT_DELTA,
-	TXT_INFLUENCE_RANGE,
-
-	TXT_BRUSH_SIZE,
-	TXT_BRUSH_INTENSITY
-};
-
 enum BoxesID
 {
 	BOX_CONFIG_PANEL,
@@ -58,11 +46,9 @@ public:
 	void Update(float mouseX, float mouseY);
 	void Draw(SDL_Renderer* renderer);
 
-	void UpdateTextes();
 	void StopWriting();
 
 private:
-	std::unordered_map<TextesID, std::pair<TTF_Text*, vec2f>> textes;
 	std::vector<std::pair<SDL_FRect, Color>> rects;
 	std::vector<GUISlider*> sliders;
 	std::vector<GUIButton*> buttons;

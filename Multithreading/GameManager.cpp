@@ -188,7 +188,6 @@ void GameManager::HandleEvent(const SDL_Event& event)
 	if (event.type == SDL_EVENT_MOUSE_BUTTON_UP)
 	{
 		mouse_pressed = false;
-		GUISlider::selected = nullptr;
 	}
 
 	if (event.type == SDL_EVENT_MOUSE_WHEEL)
