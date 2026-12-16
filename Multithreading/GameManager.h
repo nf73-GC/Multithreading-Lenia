@@ -10,8 +10,6 @@
 #include <stdint.h>
 #include <string>
 
-#include "GUIBox.h"
-
 class GamePanel;
 
 struct GUISlider;
@@ -27,13 +25,15 @@ public:
 	bool mouse_pressed = false;
 
 	TTF_TextEngine* text_engine = nullptr;
+
 	TTF_Font* font = nullptr;
+	TTF_Font* minifont = nullptr;
 
 	SDL_Texture* circle_tex = nullptr;
 
-	GUISlider* slidertest = nullptr;
-
 	GamePanel* game_panel = nullptr;
+
+	bool isPaused = false;
 
 public:
 	GameManager();
@@ -42,11 +42,9 @@ public:
 	static GameManager* Get();
 
 	void Run();
-	void DisplayData();
 
+	SDL_Window* GetWindow();
 private:
-	bool isPaused = false;
-
 	bool isRunning = true;
 	float dt = 0.f;
 	float fixed_dt = 1.f / 10.f;
@@ -58,7 +56,7 @@ private:
 
 	static GameManager* m_inst;
 
-	float scale_zoom = 1000.f;
+	float scale_zoom = 50.f;
 	float move_speed = 200.f;
 
 	int zoom_factor = 1;
@@ -66,8 +64,6 @@ private:
 
 	std::string window_name = "";
 	float delay_name = 1.f;
-
-	std::vector<GUIBox> gui_boxes;
 
 private:
 	void MainLoop();
@@ -82,13 +78,12 @@ private:
 	void HandleKeyPressed();
 
 	void UnInit();
-
-	bool HandleSimulationParams(const bool* keystate);
-	bool HandleSimulationParams(SDL_Keycode key);
-
+	
 	void DrawBrush();
 
 	void HandleMovements(const bool* keystate);
+
+	void RecenterPlane();
 };
 
 #endif

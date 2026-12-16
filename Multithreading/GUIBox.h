@@ -2,9 +2,11 @@
 #define GUIBOX_H
 
 #include "Color.h"
+#include "vec2f.hpp"
 
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_render.h>
+#include <SDL3_ttf/SDL_ttf.h>
 
 #include <iostream>
 
@@ -13,13 +15,17 @@ struct GUIBox
 	SDL_FRect rect;
 	Color color;
 
-	bool fill;
+	TTF_Text* ttf = nullptr;
+	vec2f text_pos;
 
-	GUIBox(SDL_FRect _rect, Color _color, bool fill);
+	GUIBox(SDL_FRect _rect, float _border_size, Color _color, Color _frame_color, std::string text = "");
 
-	bool IsMouseColliding(float x, float y) const;
 	void Draw(SDL_Renderer* renderer);
-	virtual void OnClick() { std::cout << "Clicked !\n"; };
+	void SetText(std::string new_text);
+	void ChangeFont(TTF_Font* font);
+protected:
+	SDL_FRect frame;
+	Color frame_color;
 };
 
 #endif
