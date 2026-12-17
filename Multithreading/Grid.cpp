@@ -86,18 +86,6 @@ void Grid::UpdateCellsChunk(uint32_t chunkX, uint32_t chunkY)
 		{
 			for (uint64_t z = zStart; z < zEnd; z++)
 			{
-				size_t count = 0;
-				float potential_u = 0.f;
-
-				uint64_t begin_offset = z * neighbors_per_cell_count;
-				uint64_t end_offset = (z + 1) * neighbors_per_cell_count;
-
-				for (uint64_t i = begin_offset; i < end_offset; ++i)
-				{
-					potential_u += current_states[neighbors_ids[i]] * neighbors_weights[count];
-					count++;
-				}
-
 				next_states[z] = std::clamp(current_states[z] + draw_values[z], 0.f, 1.f);
 			}
 		}
