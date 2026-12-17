@@ -135,10 +135,17 @@ int GameManager::Init()
 		GRID_HEIGHT
 	);
 
-	circle_tex = SDL_LoadTexture(renderer, "../../../../res/sprites/circle_slider.png");
-
-	if (!circle_tex)
-		std::cerr << "Circle texture couldn't be loaded\n";
+	SDL_Surface* surface = SDL_LoadPNG("../../../../res/sprites/circle_slider.png");
+	if (!surface) {
+		SDL_Log("Chargement du PNG : %s", SDL_GetError());
+	}
+	else {
+		circle_tex = SDL_CreateTextureFromSurface(renderer, surface);
+		SDL_DestroySurface(surface);
+		if (!circle_tex) {
+			SDL_Log("Creation de la texture : %s", SDL_GetError());
+		}
+	}
 
 	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
