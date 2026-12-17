@@ -12,6 +12,8 @@ endif()
 
 project ("Multithreading")
 
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 # Incluez les sous-projets.
 add_subdirectory ("Multithreading")
  
