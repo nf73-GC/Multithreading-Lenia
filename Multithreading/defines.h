@@ -10,7 +10,7 @@ constexpr int WINDOW_WIDTH = 1280;
 constexpr int WINDOW_HEIGHT = 720;
 
 constexpr int CHUNK_SIZE = 32;
-constexpr int GRID_WIDTH = 1024;
+constexpr int GRID_WIDTH = 512;
 constexpr int GRID_HEIGHT = GRID_WIDTH;
 
 constexpr uint64_t GRID_SIZE = (uint64_t)(GRID_WIDTH * GRID_HEIGHT);
